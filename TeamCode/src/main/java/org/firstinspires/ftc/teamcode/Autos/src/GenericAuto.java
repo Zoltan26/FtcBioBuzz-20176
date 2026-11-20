@@ -1,12 +1,14 @@
-package org.firstinspires.ftc.teamcode.Autos;
+package org.firstinspires.ftc.teamcode.Autos.src;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
+import org.firstinspires.ftc.teamcode.utils.AllianceColor;
 import org.firstinspires.ftc.teamcode.utils.OpModeUtils;
 
 public class GenericAuto extends LinearOpMode {
 
     protected OpModeUtils utils;
+    protected AllianceColor alliance = AllianceColor.UNAFFILIATED;
 
     @Override
     public void runOpMode() {
@@ -19,11 +21,11 @@ public class GenericAuto extends LinearOpMode {
 
         //takes time to accelerate
         utils.standardDrive(direction, 0, 0, 0.3);
-        sleep(850);
+        sleep(700);
         //first part it to accelerate and cover 1 tile
         //afterward, it's at speed and so time to cover a tile will be less
         utils.standardDrive(direction, 0, 0, 0.3);
-        sleep(Math.round(500 * (tiles - 1)));
+        sleep(Math.round(350 * (tiles - 1)));
         utils.stopMoving();
         sleep(250);
     }
@@ -32,7 +34,7 @@ public class GenericAuto extends LinearOpMode {
         direction = getDirection(direction);
 
         utils.standardDrive(0, 0, 0.4 * direction, 0.3);
-        sleep((long) 18 * degrees);
+        sleep((long) 16 * degrees);
         utils.stopMoving();
         sleep(250);
     }

@@ -4,6 +4,7 @@ import android.util.Size;
 
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
+import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
@@ -12,8 +13,10 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagGameDatabase;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
+import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
 
 import java.util.ArrayList;
+import java.util.List;
 
 public class AprilTagWebcam {
 
@@ -42,6 +45,7 @@ public class AprilTagWebcam {
         } else {
             validTagPrefix = "";
         }
+
     }
 
     public void update() {
@@ -101,14 +105,6 @@ public class AprilTagWebcam {
         }
     }
 
-    public double getBearingForCluster(AprilTagClusterDetection detection) {
-        try {
-            return detection.ftcPose.bearing;
-        } catch (NullPointerException e) {
-            return 0;
-        }
-    }
-
     public boolean aprilTagFound() {
         update();
         return !detections.isEmpty();
@@ -122,7 +118,7 @@ public class AprilTagWebcam {
     public boolean isValidTag(AprilTagClusterDetection detection) {
         try {
             boolean allianceCorrect = detection.metadata.name.startsWith(validTagPrefix);
-            boolean rollCorrect = Math.abs(detection.ftcPose.roll) <= 90;
+            boolean rollCorrect = Math.abs(detection.ftcPose.roll) >= 90;
 
             return allianceCorrect && rollCorrect;
         } catch (NullPointerException e) {

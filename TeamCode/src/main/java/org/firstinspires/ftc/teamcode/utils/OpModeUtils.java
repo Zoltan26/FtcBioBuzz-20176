@@ -7,6 +7,9 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
+import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
+
+import java.util.ArrayList;
 
 public class OpModeUtils {
 
@@ -42,7 +45,7 @@ public class OpModeUtils {
 
     //APRIL TAG STUFF
     private AllianceColor alliance;
-    private final double APRIL_TAG_TARGET = 0;
+    private final double APRIL_TAG_TARGET = 6;
     private final double APRIL_TAG_TOLERANCE = 2.5;
     private final double APRIL_TAG_KP = 0.02;
     private final double APRIL_TAG_KD = 0.15;
@@ -146,14 +149,15 @@ public class OpModeUtils {
         //if we didn't find a tag, we should move normally, but add some rotation
         //added rotation will allow us to spin until we find something
         if (!webcam.validAprilTagFound()) {
-            standardDrive(forward, strafe, 0.15, speed);
+            standardDrive(forward, strafe, 0.1, speed * 0.4);
             return;
         }
 
         AprilTagClusterDetection tagClusterFound = webcam.getFirstValidTag(); //returns the valid tag that was found
 
-        //camera is upside down, so bearing is negative, subtractions of negative bearing results in addition
-        double error = APRIL_TAG_TARGET + webcam.getBearingForCluster(tagClusterFound);
+        //camera is upside down, so bearing is inversed (*-1)
+        //this it would be [target - (-current)] or [target + current]
+        double error = APRIL_TAG_TARGET - tagClusterFound.ftcPose.bearing;
 
         if (Math.abs(error) <= APRIL_TAG_TOLERANCE) {
             rotate = 0;
@@ -182,16 +186,20 @@ public class OpModeUtils {
         return webcam.getFoundCluster(0);
     }
 
-    public boolean getAprilTagFound() {
+    public boolean aprilTagFound() {
         return webcam.aprilTagFound();
     }
 
-    public boolean getValidTargetFound() {
+    public boolean validTargetFound() {
         return webcam.validAprilTagFound();
     }
 
     public AprilTagClusterDetection getValidTag() {
         return webcam.getFirstValidTag();
+    }
+
+    public ArrayList<AprilTagDetection> getAllAprilTagDetections() {
+        return webcam.getDetections();
     }
 
 
@@ -309,6 +317,10 @@ public class OpModeUtils {
 
     public void changeNectarSpeed(int amount) {
         nectarPID.changeTargetSpeed(nectarPID.getTargetSpeed() + amount);
+    }
+
+    public float getCameraDecimation() {
+        return webcam.getDecimation();
     }
 
     public void changeCameraDecimation(float amount) {

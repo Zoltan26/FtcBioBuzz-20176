@@ -1,3 +1,18 @@
+# VERSION 1.4.0 (11/19/2026)
+    -Some slight fixes to Autos (having tested on a carpet means everything is overshooting now!)
+    -Made FirstTipAuto and SecondTipAuto, to reduce code repetition
+    -Added telemetry to main TeleOp to assist in debugging AprilTag alignment
+    -Changed telemetry to remove useless stuff and add usefull stuff that was for some reason missing
+    -Added OpMode to test field-centric drive
+        -didn't work on the first go around
+    -Renamed folders for clarity
+    -Slightly changed flywheel PID constants due to consistent undershooting
+    -Fixed an issue with AprilTag detection not detection valid tags 
+        -The camera being upside-down means roll must be greater than 90 for the tag to be "face-up"
+    -INCOMPLETE UPDATE, WILL PROVIDE A FOLLOW UP PUSH SHORTLY (HOPEFULLY LATER TODAY)
+
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
 # VERSION 1.3.0 (11/15/2026):
     -Fixed PID tuning OpModes to further improve ease of tuning
     -Fixed PIDController class to remove outdated and unneeded code

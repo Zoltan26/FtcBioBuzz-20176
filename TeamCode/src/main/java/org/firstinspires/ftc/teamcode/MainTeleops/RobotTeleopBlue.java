@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.Teleops;
+package org.firstinspires.ftc.teamcode.MainTeleops;
 
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 

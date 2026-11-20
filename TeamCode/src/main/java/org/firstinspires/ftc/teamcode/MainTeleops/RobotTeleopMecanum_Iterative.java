@@ -27,7 +27,7 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-package org.firstinspires.ftc.teamcode.Teleops;
+package org.firstinspires.ftc.teamcode.MainTeleops;
 
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -35,6 +35,11 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.utils.AllianceColor;
 import org.firstinspires.ftc.teamcode.utils.OpModeUtils;
+import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
+import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
+import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
+
+import java.util.List;
 
 public class RobotTeleopMecanum_Iterative extends OpMode {
 
@@ -49,10 +54,12 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
     protected boolean isSafetyMode = false;
     //protected boolean isNectarShooting = false;
     protected double normalDriveSpeed = 1.0;
-    protected double precisionDriveSpeed = 0.05;
+    protected double precisionDriveSpeed = 0.15;
     protected boolean EMERGENCY = false;
     protected AllianceColor alliance = AllianceColor.UNAFFILIATED;
     protected ElapsedTime emergencyTimer = new ElapsedTime();
+
+    protected boolean standardTelemetry = true;
 
     // Code to run ONCE when the driver hits INIT
     @Override
@@ -61,9 +68,7 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
         utils = new OpModeUtils(hardwareMap, alliance);
 
         // Send telemetry message to signify robot waiting;
-        telemetry.setDisplayFormat(Telemetry.DisplayFormat.MONOSPACE);
         telemetry.setCaptionValueSeparator(": ");
-
         telemetry.addData(">", "Robot Ready.  Press START.");
     }
 
@@ -72,13 +77,7 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
     public void loop() {
 
         //MOVEMENT -------------------------------------------------------------------------------------------------------------
-        if (gamepad1.leftStickButtonWasPressed() && gamepad1.right_stick_button) {
-            isSafetyMode = !isSafetyMode;
-        }
-
-        if (gamepad1.bWasPressed()) {
-            isPrecisionMode = !isPrecisionMode;
-        }
+        isPrecisionMode = gamepad1.b;
 
         double forward = -gamepad1.left_stick_y;
         double strafe = gamepad1.left_stick_x;
@@ -139,7 +138,7 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
             utils.endPollenShooting();
         }
 
-        if (gamepad1.left_trigger_pressed || gamepad1.right_trigger_pressed) {
+        if (gamepad1.left_trigger_pressed || gamepad1.right_trigger_pressed && isPollenShooting) {
             utils.releasePollenFlowToShooter();
         } else {
             utils.blockPollenFlowToShooter();
@@ -219,25 +218,15 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
         }
 
         //TELEMETRY ------------------------------------------------------------------------------------------------------------
-        if (utils.getValidTargetFound()) {
-            telemetry.addData("Found April Tag", utils.getValidTag());
-        } else {
-            telemetry.addLine("No April Tag Targeted");
+        if (gamepad1.dpadUpWasPressed()) {
+            standardTelemetry = !standardTelemetry;
         }
 
-        telemetry.addLine();
-        telemetry.addData("Intaking", isIntaking ? "TRUE" : "FALSE");
-        telemetry.addData("Precision Mode", isPrecisionMode ? "TRUE" : "FALSE");
-        telemetry.addData("Safety Mode", isSafetyMode ? "TRUE" : "FALSE");
-        telemetry.addData("AprilTag Tracking", gamepad1.a ? "TRUE" : "FALSE");
-        telemetry.addData("Alliance", alliance);
-        telemetry.addLine();
-        telemetry.addData("Pollen Shooting", isPollenShooting ? "TRUE" : "FALSE");
-        telemetry.addData("Pollen Stable", utils.getPollenPIDStable() ? "TRUE" : "FALSE");
-        //telemetry.addLine();
-        //telemetry.addData("Nectar Shooting", isIntaking ? "TRUE" : "FALSE");
-        //telemetry.addData("Nectar Stable", utils.getNectarPIDStable() ? "TRUE" : "FALSE");
-        telemetry.update();
+        if (standardTelemetry) {
+            standardTelemetry();
+        } else {
+            telemetryAprilTag();
+        }
     }
 
     // Code to run ONCE after the driver hits STOP
@@ -251,4 +240,62 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
         //utils.blockNectarFlowToShooter();
         //utils.closeFlowerDumper();
     }
-}
+
+    public void standardTelemetry() {
+        telemetry.addLine("STANDARD TELEMETRY");
+
+        if (utils.aprilTagFound()) {
+            if (utils.validTargetFound()) {
+                telemetry.addLine("April Tag: VALID");
+            } else {
+                telemetry.addLine("April Tag: FOUND");
+            }
+            telemetry.addData("April Tag: ", utils.getTargetedAprilTag());
+        } else {
+            telemetry.addLine("April Tag: NONE");
+        }
+
+        telemetry.addLine();
+        telemetry.addData("Precision Mode", isPrecisionMode ? "TRUE" : "FALSE");
+        telemetry.addData("Safety Mode", isSafetyMode ? "TRUE" : "FALSE");
+        telemetry.addData("AprilTag Tracking", gamepad1.a ? "TRUE" : "FALSE");
+        telemetry.addData("Alliance", alliance);
+        telemetry.addLine();
+        telemetry.addData("Camera Decimation", utils.getCameraDecimation());
+        telemetry.addData("Pollen Target", utils.getPollenTargetSpeed());
+        telemetry.addData("Pollen Max Power", pollenMaxPower);
+        //telemetry.addData("Nectar Target", utils.getNectarTargetSpeed());
+        telemetry.update();
+    }
+
+    private void telemetryAprilTag() {
+        telemetry.addLine("APRIL TAG TELEMETRY");
+
+        List<AprilTagDetection> currentDetections = utils.getAllAprilTagDetections();
+        telemetry.addData("# AprilTags Detected", currentDetections.size());
+
+        // Step through the list of detections and display info for each one.
+        for (AprilTagDetection detection : currentDetections) {
+            if (detection instanceof AprilTagSingleDetection) {
+                AprilTagSingleDetection singleDet = (AprilTagSingleDetection) detection;
+
+                if (singleDet.metadata != null) {
+                    telemetry.addLine(String.format("\n==== (ID %d) %s", singleDet.id, singleDet.metadata.name));
+                    telemetry.addLine(String.format("XYZ %6.1f %6.1f %6.1f  (inch)", detection.ftcPose.x, detection.ftcPose.y, detection.ftcPose.z));
+                    telemetry.addLine(String.format("PRY %6.1f %6.1f %6.1f  (deg)", detection.ftcPose.pitch, detection.ftcPose.roll, detection.ftcPose.yaw));
+                    telemetry.addLine(String.format("RBE %6.1f %6.1f %6.1f  (inch, deg, deg)", detection.ftcPose.range, detection.ftcPose.bearing, detection.ftcPose.elevation));
+                } else {
+                    telemetry.addLine(String.format("\n==== (ID %d) Unknown", singleDet.id));
+                    telemetry.addLine(String.format("Center %6.0f %6.0f   (pixels)", singleDet.center.x, singleDet.center.y));
+                }
+            } else {
+                AprilTagClusterDetection clusterDet = (AprilTagClusterDetection) detection;
+                telemetry.addLine(String.format("\n==== Tag Cluster (%s)", clusterDet.metadata.name));
+                telemetry.addLine(String.format("Percent tags found: %d", clusterDet.percentClusterFound));
+                telemetry.addLine(String.format("XYZ %6.1f %6.1f %6.1f  (inch)", detection.ftcPose.x, detection.ftcPose.y, detection.ftcPose.z));
+                telemetry.addLine(String.format("PRY %6.1f %6.1f %6.1f  (deg)", detection.ftcPose.pitch, detection.ftcPose.roll, detection.ftcPose.yaw));
+                telemetry.addLine(String.format("RBE %6.1f %6.1f %6.1f  (inch, deg, deg)", detection.ftcPose.range, detection.ftcPose.bearing, detection.ftcPose.elevation));
+            } //end if statement
+        } //end for loop
+    } //end method
+} //end class
