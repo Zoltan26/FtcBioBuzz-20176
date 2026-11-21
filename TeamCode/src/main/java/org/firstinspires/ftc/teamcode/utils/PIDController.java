@@ -9,14 +9,15 @@ public class PIDController {
     private double targetSpeed;        //tracks target speed in ticks/second (tps), set once at the start of the loop
 
     //gonna need to retune it when we have the right speed. frankly, these initial values won't really be used
-    private static final double KP_DEFAULT = 0.0001;
-    private static final double KF_DEFAULT = 0.0006068; //needs tuning
+    private static final double KP_DEFAULT = 0.00012;
+    private static final double KF_DEFAULT = 0.00056;
     private static final double KS_DEFAULT = 0.103;
 
     private double Kp = KP_DEFAULT;  //how fast/slow the system moves towards 0 error
     private double Kf = KF_DEFAULT;  //estimates based on speed, predicts (more or less accurately) power requirement
     private double Ks = KS_DEFAULT;  //power needed to overcome static friction
-    //target = 1280
+    //target = 1330
+    //6 volleys, raise by 60
 
     double error;
 

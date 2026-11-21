@@ -1,10 +1,8 @@
 
 package org.firstinspires.ftc.teamcode.Autos.src;
 
-import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.teamcode.utils.AllianceColor;
 import org.firstinspires.ftc.teamcode.utils.OpModeUtils;
 
 
@@ -26,7 +24,7 @@ import org.firstinspires.ftc.teamcode.utils.OpModeUtils;
  *
  */
 
-public class FirstTipAuto extends GenericAuto {
+public class FirstTipRiskyAuto extends GenericAuto {
 
     /* Declare OpMode members. */
     //done in utils
@@ -59,6 +57,8 @@ public class FirstTipAuto extends GenericAuto {
         utils.standardDrive(-1, 0, 0, 0.2);
         sleep(100);
 
+        /* various auto path attempts
+        //scuffed by might work?
         rotate(-1, 45);
         move(-1, 1.42); //~sqrt(2), because we are going diagonally across a tile
         rotate(1, 45);
@@ -66,7 +66,24 @@ public class FirstTipAuto extends GenericAuto {
         rotate(-1, 45);
         move(-1, 1.42);
         rotate(1, 45);
-        move(-1, 1);
+        move(-1, 0.8);
+
+
+        //go forward under the hive, risks crossing center line and hitting opponents
+        move(-1, 5.5);
+        rotate(-1, 80);
+        move(-1, 3.5);
+        */
+
+        move(-1, 0.8);
+        rotate(-1, 65);
+        move(-1, 1.1);
+        rotate(1, 65);
+        move(-1, 4);
+        rotate(-1, 65);
+        move(-1, 0.8);
+
+
         utils.stopMoving();
 
         // Finish --------------------------------------------------------------------------------------------------------------------------------

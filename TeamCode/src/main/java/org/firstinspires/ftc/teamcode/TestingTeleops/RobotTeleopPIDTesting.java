@@ -10,17 +10,19 @@ import org.firstinspires.ftc.teamcode.MainTeleops.RobotTeleopMecanum_Iterative;
 import org.firstinspires.ftc.teamcode.utils.AllianceColor;
 import org.firstinspires.ftc.teamcode.utils.PIDController;
 
-@TeleOp(name="Manual PID Testing", group="PID")
+@TeleOp(name="PID Tuning", group="PID")
 public class RobotTeleopPIDTesting extends RobotTeleopMecanum_Iterative {
 
     private boolean testingActive = false;
-    private double Kp = 0.00005;
-    private double Ks = 0.102;
-    private double Kf = 0.0005368;
-    private final double[] speed = {800, 1200, 1210, 1220, 1230, 1240, 1250, 1260, 1270, 1280, 1290, 1300};
-    private int speedIndex = 9;
-    private final double[] increments = {1.0, 0.1, 0.01, 0.001, 0.0001, 0.00001, 0.000001, 0.0000001, 0.00000001};
-    private int incrementIndex = 4;
+    private double Kp = 0; //0.00012
+    private double Ks = 0.102; //0.102
+    private double Kf = 0; //0.00056
+
+
+    private final double[] speed = {800, 1300, 1310, 1320, 1330, 1340, 1350, 1360, 1370, 1380, 1390, 1400};
+    private int speedIndex = 4;
+    private final double[] increments = {0.1, 0.01, 0.001, 0.0001, 0.00001, 0.000001, 0.0000001, 0.00000001};
+    private int incrementIndex = 3;
     private boolean reverseAdd = false;
 
     private DcMotor referenceMotor;

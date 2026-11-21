@@ -23,13 +23,13 @@ public class AprilTagWebcam {
     private final AprilTagProcessor processor;
     private final VisionPortal visionPortal;
     private ArrayList<AprilTagDetection> detections = new ArrayList<>();
+    private final ArrayList<AprilTagClusterDetection> validDetections = new ArrayList<>();
     private float decimation = 2;
     private String validTagPrefix;
 
-
     public AprilTagWebcam(HardwareMap hardwareMap, AllianceColor alliance) {
         //most of this might not be needed, just the units and build methods (last 2)
-        processor = new AprilTagProcessor.Builder().setDrawTagID(true).setDrawTagOutline(true).setDrawAxes(true).setTagFamily(AprilTagProcessor.TagFamily.TAG_36h11).setTagLibrary(AprilTagGameDatabase.getBioBuzzTagLibrary()).setOutputUnits(DistanceUnit.CM, AngleUnit.DEGREES).build();
+        processor = new AprilTagProcessor.Builder().setDrawTagID(true).setDrawTagOutline(true).setDrawAxes(true).setTagFamily(AprilTagProcessor.TagFamily.TAG_36h11).setTagLibrary(AprilTagGameDatabase.getCurrentGameTagLibrary()).setOutputUnits(DistanceUnit.CM, AngleUnit.DEGREES).build();
 
         VisionPortal.Builder builder = new VisionPortal.Builder();
         builder.setCamera(hardwareMap.get(WebcamName.class, "camera"));
@@ -50,6 +50,16 @@ public class AprilTagWebcam {
 
     public void update() {
         detections = processor.getDetections();
+
+        validDetections.clear();
+        for (AprilTagDetection detection : detections) {
+            if (detection instanceof AprilTagClusterDetection) {
+                AprilTagClusterDetection cluster = (AprilTagClusterDetection) detection;
+                if (isValidTag(cluster)) {
+                    validDetections.add(cluster);
+                }
+            }
+        }
     }
 
     public ArrayList<AprilTagDetection> getDetections() {
@@ -118,7 +128,7 @@ public class AprilTagWebcam {
     public boolean isValidTag(AprilTagClusterDetection detection) {
         try {
             boolean allianceCorrect = detection.metadata.name.startsWith(validTagPrefix);
-            boolean rollCorrect = Math.abs(detection.ftcPose.roll) >= 90;
+            boolean rollCorrect = Math.abs(detection.ftcPose.roll) <= 90;
 
             return allianceCorrect && rollCorrect;
         } catch (NullPointerException e) {
@@ -128,18 +138,11 @@ public class AprilTagWebcam {
 
     public AprilTagClusterDetection getFirstValidTag() {
         update();
-        if (aprilTagFound()) {
-            for (AprilTagDetection detection : detections) {
-                if (detection instanceof AprilTagClusterDetection) {
-                    AprilTagClusterDetection cluster = (AprilTagClusterDetection) detection;
-                    if (isValidTag(cluster)) {
-                        return cluster;
-                    }
-                }
-            }
+        if (validDetections.isEmpty()) {
+            return null;
+        } else {
+            return validDetections.get(0);
         }
-
-        return null;
     }
 
     public void stop() {

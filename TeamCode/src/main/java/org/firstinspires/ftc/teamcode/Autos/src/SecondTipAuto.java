@@ -66,7 +66,7 @@ public class SecondTipAuto extends GenericAuto {
         }
 
         move(-1, 1.25);
-        rotate(1, 90);
+        rotate(1, 70);
         move(-1, 2.2);
         utils.stopMoving();
 

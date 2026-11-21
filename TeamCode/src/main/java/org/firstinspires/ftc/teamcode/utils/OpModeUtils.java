@@ -1,11 +1,14 @@
 package org.firstinspires.ftc.teamcode.utils;
 
+import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 
@@ -23,8 +26,8 @@ public class OpModeUtils {
     protected DcMotor nectarShooter;
     protected Servo pollenServo;
     protected Servo nectarServo;
-    //protected Servo flowerDumper;
     protected AprilTagWebcam webcam;
+    protected IMU imu;
 
 
     //PIDs
@@ -33,14 +36,13 @@ public class OpModeUtils {
 
 
     //CONSTANTS
-    private final double POLLEN_SHOOTER_SPEED = 1280;
+    private final double POLLEN_SHOOTER_SPEED = 1330;
     private final double NECTAR_SHOOTER_SPEED = 1550; //this is guess, not real. must find
     private final double POLLEN_RELEASE_POSITION = 0.15;
     private final double POLLEN_STOPPER_POSITION = 0.375;
     private final double NECTAR_RELEASE_POSITION = 0.15; //make sure this is right
     private final double NECTAR_STOPPER_POSITION = 0.375; //make sure this is right
-    //private final double FLOWER_DUMPER_OPEN_POSITION = 0.5;
-    //private final double FLOWER_DUMPER_CLOSE_POSITION = 1;
+    private final double IMU_OFFSET = 5;
 
 
     //APRIL TAG STUFF
@@ -70,7 +72,6 @@ public class OpModeUtils {
         //nectarShooter = hardwareMap.get(DcMotor.class, "nectar_shooter");
         pollenServo = hardwareMap.get(Servo.class, "pollen_servo");
         //nectarServo = hardwareMap.get(Servo.class, "nectar_servo");
-        //flowerDumper = hardwareMap.get(Servo.class, "flower_dumper");
 
         //SET DIRECTION
         frontRight.setDirection(DcMotor.Direction.FORWARD);
@@ -109,6 +110,10 @@ public class OpModeUtils {
 
         webcam = new AprilTagWebcam(hardwareMap, alliance);
         this.alliance = alliance;
+
+        imu = hardwareMap.get(IMU.class, "imu");
+        imu.initialize(new IMU.Parameters(new RevHubOrientationOnRobot(RevHubOrientationOnRobot.LogoFacingDirection.DOWN, RevHubOrientationOnRobot.UsbFacingDirection.BACKWARD)));
+        imu.resetYaw();    //wow ^ long
     }
 
 
@@ -130,11 +135,24 @@ public class OpModeUtils {
         backRight.setPower(rightBackMotorPower * speed);
     }
 
+    public void fieldCentricDrive(double forward, double strafe, double rotation, double speed) {
+        double heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS) - Math.toRadians(IMU_OFFSET);
+
+        double rotStrafe = (strafe * Math.cos(heading)) + (forward * Math.sin(heading));
+        double rotForward = (forward * Math.cos(heading)) - (strafe * Math.sin(heading));
+
+        standardDrive(rotForward, rotStrafe, rotation, speed);
+    }
+
     public void stopMoving() {
         frontLeft.setPower(0);
         frontRight.setPower(0);
         backRight.setPower(0);
         backLeft.setPower(0);
+    }
+
+    public void resetImuYaw() {
+        imu.resetYaw();
     }
 
 
@@ -143,13 +161,14 @@ public class OpModeUtils {
     // APRIL TAG -----------------------------------------------------------------------------------------------------------------------------------------------------------------------
     // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-    public void aprilTagDrive(double forward, double strafe, double rotate, double speed) {
+    public void aprilTagDrive(double forward, double strafe, double speed) {
         webcam.update();
+        double rotate;
 
         //if we didn't find a tag, we should move normally, but add some rotation
         //added rotation will allow us to spin until we find something
         if (!webcam.validAprilTagFound()) {
-            standardDrive(forward, strafe, 0.1, speed * 0.4);
+            standardDrive(forward, strafe, 0.1, speed * 0.2);
             return;
         }
 
@@ -166,6 +185,7 @@ public class OpModeUtils {
             double dTerm = ((error - aprilTagLastError) / aprilTagTimer.seconds()) * APRIL_TAG_KD;
 
             rotate = Range.clip(pTerm + dTerm, -0.2, 0.2);
+            rotate = -rotate;
         }
 
         //all vals are negative because "forward" for the april tag is shooter side
@@ -220,16 +240,6 @@ public class OpModeUtils {
         intakeMotor.setPower(-(0.5 + time));
     }
 
-    /* later
-    public void openFlowerDumper() {
-        flowerDumper.setPosition(FLOWER_DUMPER_OPEN_POSITION);
-    }
-
-    public void closeFlowerDumper() {
-        flowerDumper.setPosition(FLOWER_DUMPER_CLOSE_POSITION);
-    }
-     */
-
 
 
     // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -241,7 +251,6 @@ public class OpModeUtils {
     }
 
     public void endPollenShooting() {
-        blockPollenFlowToShooter();
         if (pollenServo.getPosition() == POLLEN_STOPPER_POSITION) {
             pollenShooter.setPower(0);
         }
@@ -309,6 +318,10 @@ public class OpModeUtils {
 
     public double getNectarTargetSpeed() {
         return nectarPID.getTargetSpeed();
+    }
+
+    public double getPollenPower() {
+        return pollenShooter.getPower();
     }
 
     public void changePollenSpeed(int amount) {

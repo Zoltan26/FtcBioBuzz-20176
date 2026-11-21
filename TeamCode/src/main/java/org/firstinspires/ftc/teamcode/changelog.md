@@ -1,3 +1,22 @@
+# VERSION 1.4.1 (11/21/2026)
+    -FOLLOW UP PATCH TO PREVIOUS (this may be akin in size an update, but is 1.4.1 because its a follow-up)
+    -Fixed field-centric drive (was using degrees instead of radians lol)
+        -Is working by the looks of things
+        -Added the option for field-centric drive into Main TeleOp
+    -Fixed pollen release servo stuttering
+    -Fixed auto pathing to a fairly large extent
+    -Tuned the PID, pretty consistent
+    -Added safe and risky FirstTipAutos (safe = just move, risky = go for park)
+        -Disconnects usually happen during movement, and also we dont want to interfere with our teammates
+        -Parking in auto is not critical, ideally we just move to get the leave points
+        -If our teammate doesnt have an auto, we need to go risky to have a chance at making the RP
+    -We flipped the camera right-side up, so code has been fixed to relfect that
+    -Some minor changes to AprilTagWebcam to improve easy of computation
+    -Added code to deal with flower arm (which is now a motor and not a series of servos)
+        -Was later removed due to flower arm not working correctly
+
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
 # VERSION 1.4.0 (11/19/2026)
     -Some slight fixes to Autos (having tested on a carpet means everything is overshooting now!)
     -Made FirstTipAuto and SecondTipAuto, to reduce code repetition

@@ -52,6 +52,7 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
     protected boolean isPollenShooting = false;
     protected boolean pollenMaxPower = false;
     protected boolean isSafetyMode = false;
+    protected boolean isFieldCentric = false;
     //protected boolean isNectarShooting = false;
     protected double normalDriveSpeed = 1.0;
     protected double precisionDriveSpeed = 0.15;
@@ -84,10 +85,23 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
         double rotate = gamepad1.right_stick_x;
         double speed = isSafetyMode ? 0 : isPrecisionMode ? precisionDriveSpeed : normalDriveSpeed;
 
+        if (gamepad1.dpadRightWasPressed()) {
+            isFieldCentric = !isFieldCentric;
+        }
+
+        if (gamepad1.dpadLeftWasPressed()) {
+            utils.resetImuYaw();
+        }
+
         if (gamepad1.a) {
-            utils.aprilTagDrive(forward, strafe, rotate, speed);
+            utils.aprilTagDrive(forward, strafe, speed);
         } else {
-            utils.standardDrive(forward, strafe, rotate, speed);
+            if (isFieldCentric) {
+                utils.fieldCentricDrive(forward, strafe, rotate, speed);
+            } else {
+                utils.standardDrive(forward, strafe, rotate, speed);
+            }
+
             utils.resetAprilTagLastError();
         }
 
@@ -138,7 +152,7 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
             utils.endPollenShooting();
         }
 
-        if (gamepad1.left_trigger_pressed || gamepad1.right_trigger_pressed && isPollenShooting) {
+        if ((gamepad1.left_trigger_pressed || gamepad1.right_trigger_pressed) && isPollenShooting) {
             utils.releasePollenFlowToShooter();
         } else {
             utils.blockPollenFlowToShooter();
@@ -170,16 +184,6 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
          */
 
 
-        //OTHER --------------------------------------------------------------------------------------------------------------
-        /* ahhhhhhhhhhhh
-        if (gamepad1.dpadDownWasPressed()) {
-            utils.openFlowerDumper();
-        } else {
-            utils.closeFlowerDumper();
-        }
-         */
-
-
         //GAMEPAD 2 -----------------------------------------------------------------------------------------------------------
         if (gamepad2.dpadUpWasPressed()) {
             utils.changePollenSpeed(10);
@@ -205,23 +209,11 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
             utils.changeCameraDecimation(-0.1f);
         }
 
-        if (gamepad2.bWasPressed()) {
-            if (this.alliance == AllianceColor.BLUE) {
-                this.alliance = AllianceColor.RED;
-            } else if (this.alliance == AllianceColor.RED) {
-                this.alliance = AllianceColor.BLUE;
-            } else { //unaffiliated, sets to red, but can cycle
-                this.alliance = AllianceColor.RED;
-            }
-
-            utils.setAlliance(alliance);
-        }
-
-        //TELEMETRY ------------------------------------------------------------------------------------------------------------
-        if (gamepad1.dpadUpWasPressed()) {
+        if (gamepad2.xWasPressed()) {
             standardTelemetry = !standardTelemetry;
         }
 
+        //TELEMETRY ------------------------------------------------------------------------------------------------------------
         if (standardTelemetry) {
             standardTelemetry();
         } else {
@@ -238,7 +230,6 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
         //utils.endNectarShooting();
         utils.blockPollenFlowToShooter();
         //utils.blockNectarFlowToShooter();
-        //utils.closeFlowerDumper();
     }
 
     public void standardTelemetry() {
@@ -256,13 +247,14 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
         }
 
         telemetry.addLine();
+        telemetry.addData("Field Centric", isFieldCentric ? "TRUE" : "FALSE");
         telemetry.addData("Precision Mode", isPrecisionMode ? "TRUE" : "FALSE");
         telemetry.addData("Safety Mode", isSafetyMode ? "TRUE" : "FALSE");
         telemetry.addData("AprilTag Tracking", gamepad1.a ? "TRUE" : "FALSE");
-        telemetry.addData("Alliance", alliance);
         telemetry.addLine();
         telemetry.addData("Camera Decimation", utils.getCameraDecimation());
         telemetry.addData("Pollen Target", utils.getPollenTargetSpeed());
+        telemetry.addData("Pollen Power", utils.getPollenPower());
         telemetry.addData("Pollen Max Power", pollenMaxPower);
         //telemetry.addData("Nectar Target", utils.getNectarTargetSpeed());
         telemetry.update();

@@ -20,8 +20,17 @@ public class GenericAuto extends LinearOpMode {
         direction = getDirection(direction);
 
         //takes time to accelerate
-        utils.standardDrive(direction, 0, 0, 0.3);
-        sleep(700);
+        if (tiles >= 1) {
+            utils.standardDrive(direction, 0, 0, 0.3);
+            sleep(700);
+        } else {
+            utils.standardDrive(direction, 0, 0, 0.3);
+            sleep(Math.round(350 * tiles));
+            utils.stopMoving();
+            sleep(250);
+            return;
+        }
+
         //first part it to accelerate and cover 1 tile
         //afterward, it's at speed and so time to cover a tile will be less
         utils.standardDrive(direction, 0, 0, 0.3);

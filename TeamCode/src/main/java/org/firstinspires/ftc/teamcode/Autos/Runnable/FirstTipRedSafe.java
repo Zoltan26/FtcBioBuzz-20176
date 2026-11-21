@@ -2,12 +2,10 @@
 package org.firstinspires.ftc.teamcode.Autos.Runnable;
 
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
-import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.teamcode.Autos.src.FirstTipAuto;
-import org.firstinspires.ftc.teamcode.Autos.src.GenericAuto;
+import org.firstinspires.ftc.teamcode.Autos.src.FirstTipRiskyAuto;
+import org.firstinspires.ftc.teamcode.Autos.src.FirstTipSafeAuto;
 import org.firstinspires.ftc.teamcode.utils.AllianceColor;
-import org.firstinspires.ftc.teamcode.utils.OpModeUtils;
 
 
 /*
@@ -28,16 +26,15 @@ import org.firstinspires.ftc.teamcode.utils.OpModeUtils;
  *
  */
 
-@Autonomous(name="First-Tip Blue", group="Robot", preselectTeleOp = "BioBuzz - Blue Alliance")
-public class FirstTipBlue extends FirstTipAuto {
+@Autonomous(name="First-Tip Red Safe", group="Robot", preselectTeleOp = "BioBuzz - Red Alliance")
+public class FirstTipRedSafe extends FirstTipSafeAuto {
 
     /* Declare OpMode members. */
     //done in utils
 
     @Override
     public void runOpMode() {
-        this.alliance = AllianceColor.BLUE;
+        this.alliance = AllianceColor.RED;
         super.runOpMode();
     }
-
 }

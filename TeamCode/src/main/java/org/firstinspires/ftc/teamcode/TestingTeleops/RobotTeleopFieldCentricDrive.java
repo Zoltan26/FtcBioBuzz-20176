@@ -4,6 +4,7 @@ import static com.qualcomm.hardware.rev.RevHubOrientationOnRobot.xyzOrientation;
 
 import android.annotation.SuppressLint;
 
+import com.qualcomm.hardware.rev.Rev9AxisImuOrientationOnRobot;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -13,6 +14,8 @@ import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.AxesOrder;
+import org.firstinspires.ftc.robotcore.external.navigation.AxesReference;
 import org.firstinspires.ftc.robotcore.external.navigation.Orientation;
 import org.firstinspires.ftc.teamcode.MainTeleops.RobotTeleopMecanum_Iterative;
 import org.firstinspires.ftc.teamcode.utils.AllianceColor;
@@ -27,6 +30,8 @@ public class RobotTeleopFieldCentricDrive extends OpMode {
     private DcMotor backRight;
     private DcMotor backLeft;
     private IMU imu;
+
+    private final double imuOffset = 5;
 
 
     @Override
@@ -56,17 +61,8 @@ public class RobotTeleopFieldCentricDrive extends OpMode {
         backRight.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
         imu = hardwareMap.get(IMU.class, "imu");
-        //double xRotation = 0;  // points towards I2C ports
-        //double yRotation = 180;  // points towards USB port
-        //double zRotation = 180;  // points up through logo
-
-        //Orientation hubRotation = xyzOrientation(xRotation, yRotation, zRotation);
-        RevHubOrientationOnRobot test = new RevHubOrientationOnRobot(RevHubOrientationOnRobot.LogoFacingDirection.DOWN, RevHubOrientationOnRobot.UsbFacingDirection.BACKWARD);
-
-        // Now initialize the IMU with this mounting orientation
-        //RevHubOrientationOnRobot orientationOnRobot = new RevHubOrientationOnRobot(hubRotation);
-        //use test to see if it works, otherwise, use the annoying route
-        imu.initialize(new IMU.Parameters(test));
+        //wow long
+        imu.initialize(new IMU.Parameters(new RevHubOrientationOnRobot(RevHubOrientationOnRobot.LogoFacingDirection.DOWN, RevHubOrientationOnRobot.UsbFacingDirection.BACKWARD)));
         imu.resetYaw();
 
         telemetry.addData(">", "Robot Ready.  Press START.");
@@ -77,7 +73,8 @@ public class RobotTeleopFieldCentricDrive extends OpMode {
     @Override
     public void loop() {
 
-        double heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+        double heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES) - imuOffset;
+        double headingRad = Math.toRadians(heading);
 
         if (gamepad1.aWasPressed()) {
             imu.resetYaw();
@@ -87,21 +84,22 @@ public class RobotTeleopFieldCentricDrive extends OpMode {
         double strafe = gamepad1.left_stick_x;
         double rotation = gamepad1.right_stick_x;
 
-        double rotStrafe = (strafe * Math.cos(heading)) + (forward * Math.sin(heading));
-        double rotForward = (forward * Math.cos(heading)) - (strafe * Math.sin(heading));
+        double rotStrafe = (strafe * Math.cos(headingRad)) + (forward * Math.sin(headingRad));
+        double rotForward = (forward * Math.cos(headingRad)) - (strafe * Math.sin(headingRad));
 
         double denominator = Math.max(Math.abs(rotForward) + Math.abs(rotStrafe) + Math.abs(rotation), 1);
         double leftFrontMotorPower = (rotForward + rotStrafe + rotation) / denominator;
-        double leftBackMotorPower = (rotForward - rotStrafe + rotation) / denominator; //maybe add more power via magic number
+        double leftBackMotorPower = (rotForward - rotStrafe + rotation) / denominator;
         double rightFrontMotorPower = (rotForward - rotStrafe - rotation) / denominator;
-        double rightBackMotorPower = (rotForward + rotStrafe - rotation) / denominator; //maybe add more power via magic number
+        double rightBackMotorPower = (rotForward + rotStrafe - rotation) / denominator;
 
         frontLeft.setPower(leftFrontMotorPower);
         backLeft.setPower(leftBackMotorPower);
         frontRight.setPower(rightFrontMotorPower);
         backRight.setPower(rightBackMotorPower);
 
-        telemetry.addData("Yaw", imu.getRobotYawPitchRollAngles().getYaw());
+        telemetry.addData("Heading (deg)", heading);
+        telemetry.addData("Heading (rad)", headingRad);
         telemetry.addData("Forward", forward);
         telemetry.addData("Rot Forward", rotForward);
         telemetry.addData("Strafe", strafe);
