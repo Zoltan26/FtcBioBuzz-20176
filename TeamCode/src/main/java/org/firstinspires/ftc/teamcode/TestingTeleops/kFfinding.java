@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.MainTeleops.RobotTeleopMecanum_Iterative;
 import org.firstinspires.ftc.teamcode.utils.AllianceColor;
 import org.firstinspires.ftc.teamcode.utils.OpModeUtils;
 
-@TeleOp(name="feedforward finding", group="PID")
+@TeleOp(name="feedforward finding", group="Testing PID")
 public class kFfinding extends RobotTeleopMecanum_Iterative {
 
     //0.0005368

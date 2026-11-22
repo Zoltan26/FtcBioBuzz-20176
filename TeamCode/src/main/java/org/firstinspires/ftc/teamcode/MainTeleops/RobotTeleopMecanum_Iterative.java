@@ -31,8 +31,8 @@ package org.firstinspires.ftc.teamcode.MainTeleops;
 
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
+import com.qualcomm.robotcore.util.Range;
 
-import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.utils.AllianceColor;
 import org.firstinspires.ftc.teamcode.utils.OpModeUtils;
 import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
@@ -57,10 +57,13 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
     protected double normalDriveSpeed = 1.0;
     protected double precisionDriveSpeed = 0.15;
     protected boolean EMERGENCY = false;
-    protected AllianceColor alliance = AllianceColor.UNAFFILIATED;
+    protected int ballsStored = 0;
+    protected int endIntakeTimer = 0;
+    protected boolean disableIntake = false;
     protected ElapsedTime emergencyTimer = new ElapsedTime();
-
     protected boolean standardTelemetry = true;
+    protected AllianceColor alliance = AllianceColor.UNAFFILIATED;
+
 
     // Code to run ONCE when the driver hits INIT
     @Override
@@ -110,17 +113,46 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
 
 
         //INTAKE ---------------------------------------------------------------------------------------------------------------
-        if (gamepad1.xWasPressed()) {
+        if (utils.getHasDetectedBallIntake()) {
+            ballsStored++;
+            ballsStored = Range.clip(ballsStored, 0, 4);
+            if (ballsStored == 4) {
+                endIntakeTimer = 27;
+                isIntaking = false;
+                EMERGENCY = false;
+                disableIntake = true;
+            }
+        }
+
+
+        //when we intake the last ball, finish intaking it, reverse to clear over possessed, then stop it
+        if (endIntakeTimer >= 0) {
+            endIntakeTimer--;
+            if (endIntakeTimer > 20) {
+                utils.intake();
+            } else {
+                utils.emergencyEjectIntake(1);
+            }
+
+            if (endIntakeTimer <= 0) {
+                utils.stopIntake();
+            }
+        }
+
+        //toggle intake
+        if (gamepad1.xWasPressed() && !disableIntake) {
             isIntaking = !isIntaking;
             if (!isIntaking) {
                 utils.stopIntake();
             }
         }
 
+        //intake
         if (isIntaking && !EMERGENCY) {
             utils.intake();
         }
 
+        //if y is being held, eject
         if (gamepad1.y) {
             if (!EMERGENCY) {
                 emergencyTimer.reset();
@@ -130,8 +162,9 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
             utils.emergencyEjectIntake(emergencyTimer.seconds() / 2);
         }
 
+        //reset eject when y is released
         if (EMERGENCY && !gamepad1.y) {
-            if (!isIntaking) {
+            if (!isIntaking || disableIntake) {
                 utils.stopIntake();
             } else {
                 utils.intake();
@@ -144,6 +177,12 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
         //POLLEN SHOOTING ------------------------------------------------------------------------------------------------------
         if (gamepad1.leftBumperWasPressed() || gamepad1.rightBumperWasPressed()) {
             isPollenShooting = !isPollenShooting;
+
+            //when we're done shooting, reset balls stored to allow intaking again
+            if (!isPollenShooting) {
+                ballsStored = 0;
+                disableIntake = false;
+            }
         }
 
         if (isPollenShooting) {
@@ -213,6 +252,26 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
             standardTelemetry = !standardTelemetry;
         }
 
+        if (gamepad2.leftBumperWasPressed()) {
+            ballsStored--;
+            ballsStored = Range.clip(ballsStored, 0, 4);
+            if (ballsStored == 3) {
+                endIntakeTimer = 0;
+                disableIntake = false;
+            }
+        }
+
+        if (gamepad2.rightBumperWasPressed()) {
+            ballsStored++;
+            ballsStored = Range.clip(ballsStored, 0, 4);
+            if (ballsStored == 4) {
+                endIntakeTimer = 60;
+                isIntaking = false;
+                EMERGENCY = false;
+                disableIntake = true;
+            }
+        }
+
         //TELEMETRY ------------------------------------------------------------------------------------------------------------
         if (standardTelemetry) {
             standardTelemetry();
@@ -224,38 +283,43 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
     // Code to run ONCE after the driver hits STOP
     @Override
     public void stop() {
-        utils.stopMoving();
-        utils.stopIntake();
-        utils.endPollenShooting();
-        //utils.endNectarShooting();
-        utils.blockPollenFlowToShooter();
-        //utils.blockNectarFlowToShooter();
+        utils.collapse();
     }
 
     public void standardTelemetry() {
         telemetry.addLine("STANDARD TELEMETRY");
 
+        utils.updateWebcam();
         if (utils.aprilTagFound()) {
             if (utils.validTargetFound()) {
-                telemetry.addLine("April Tag: VALID");
+                telemetry.addLine("April Tag: VALID, " + utils.getTargetedAprilTag().metadata.name);
             } else {
-                telemetry.addLine("April Tag: FOUND");
+                telemetry.addLine("April Tag: FOUND, " + utils.getTargetedAprilTag().metadata.name);
             }
-            telemetry.addData("April Tag: ", utils.getTargetedAprilTag());
         } else {
             telemetry.addLine("April Tag: NONE");
+        }
+
+        if (gamepad1.a) {
+            if (utils.getIsAligned()) {
+                telemetry.addLine("April Tag Tracking: ALIGNED");
+            } else {
+                telemetry.addLine("April Tag Tracking: ADJUSTING");
+            }
+        } else {
+            telemetry.addLine("April Tag Tracking: OFF");
         }
 
         telemetry.addLine();
         telemetry.addData("Field Centric", isFieldCentric ? "TRUE" : "FALSE");
         telemetry.addData("Precision Mode", isPrecisionMode ? "TRUE" : "FALSE");
         telemetry.addData("Safety Mode", isSafetyMode ? "TRUE" : "FALSE");
-        telemetry.addData("AprilTag Tracking", gamepad1.a ? "TRUE" : "FALSE");
         telemetry.addLine();
         telemetry.addData("Camera Decimation", utils.getCameraDecimation());
         telemetry.addData("Pollen Target", utils.getPollenTargetSpeed());
         telemetry.addData("Pollen Power", utils.getPollenPower());
         telemetry.addData("Pollen Max Power", pollenMaxPower);
+        telemetry.addData("Balls Stored", ballsStored);
         //telemetry.addData("Nectar Target", utils.getNectarTargetSpeed());
         telemetry.update();
     }

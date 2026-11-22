@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.utils;
 
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DistanceSensor;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -9,6 +10,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 
@@ -28,6 +30,7 @@ public class OpModeUtils {
     protected Servo nectarServo;
     protected AprilTagWebcam webcam;
     protected IMU imu;
+    protected DistanceSensor distanceSensor;
 
 
     //PIDs
@@ -48,16 +51,26 @@ public class OpModeUtils {
     //APRIL TAG STUFF
     private AllianceColor alliance;
     private final double APRIL_TAG_TARGET = 6;
-    private final double APRIL_TAG_TOLERANCE = 2.5;
+    private final double APRIL_TAG_TOLERANCE = 2;
     private final double APRIL_TAG_KP = 0.02;
     private final double APRIL_TAG_KD = 0.15;
     private double aprilTagLastError = 0;
     private final ElapsedTime aprilTagTimer = new ElapsedTime();
+    private int aprilTagSweepCycles = 0; //used to track sweeping back and forth
+    private final int APRIL_TAG_SWEEP_MAX_CYCLES = 90; //how many loop cycles to sweep before turning the other way
+    private int aprilTagSweepDirection = 1; //tracks which direction april tag sweep goes
+
+
+    //VARIABLES
+    private boolean stopAll = false;
+    private double previousDistance;
+    private boolean distanceSensorTriggered = false;
+    private int distanceSensorCooldown = 0;
 
 
 
     // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-    // CONSTRUCTOR ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+    // START/END -----------------------------------------------------------------------------------------------------------------------------------------------------------------------
     // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
     //function as an init, sets up hardware and whatnot
@@ -72,6 +85,8 @@ public class OpModeUtils {
         //nectarShooter = hardwareMap.get(DcMotor.class, "nectar_shooter");
         pollenServo = hardwareMap.get(Servo.class, "pollen_servo");
         //nectarServo = hardwareMap.get(Servo.class, "nectar_servo");
+        distanceSensor = hardwareMap.get(DistanceSensor.class, "distance_sensor");
+        previousDistance = distanceSensor.getDistance(DistanceUnit.INCH);
 
         //SET DIRECTION
         frontRight.setDirection(DcMotor.Direction.FORWARD);
@@ -116,6 +131,16 @@ public class OpModeUtils {
         imu.resetYaw();    //wow ^ long
     }
 
+    public void collapse() {
+        stopAll = true;
+        stopMoving();
+        stopIntake();
+        endPollenShooting();
+        //endNectarShooting();
+        blockPollenFlowToShooter();
+        //blockNectarFlowToShooter();
+    }
+
 
 
     // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -123,6 +148,8 @@ public class OpModeUtils {
     // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
     public void standardDrive(double forward, double strafe, double rotation, double speed) {
+        if (stopAll) {return;}
+
         double denominator = Math.max(Math.abs(forward) + Math.abs(strafe) + Math.abs(rotation), 1);
         double leftFrontMotorPower = (forward + strafe + rotation) / denominator;
         double leftBackMotorPower = (forward - strafe + rotation) / denominator; //maybe add more power via magic number
@@ -136,6 +163,8 @@ public class OpModeUtils {
     }
 
     public void fieldCentricDrive(double forward, double strafe, double rotation, double speed) {
+        if (stopAll) {return;}
+
         double heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS) - Math.toRadians(IMU_OFFSET);
 
         double rotStrafe = (strafe * Math.cos(heading)) + (forward * Math.sin(heading));
@@ -162,21 +191,32 @@ public class OpModeUtils {
     // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
     public void aprilTagDrive(double forward, double strafe, double speed) {
+        if (stopAll) {return;}
+
         webcam.update();
         double rotate;
 
-        //if we didn't find a tag, we should move normally, but add some rotation
-        //added rotation will allow us to spin until we find something
+        //if we didn't find a tag, we should sweep back and forth to try and find it
+        //still requires generally accurate rotation, but adds some lenience
         if (!webcam.validAprilTagFound()) {
-            standardDrive(forward, strafe, 0.1, speed * 0.2);
+            if (aprilTagSweepCycles == 0) {
+                aprilTagSweepCycles = APRIL_TAG_SWEEP_MAX_CYCLES;
+                aprilTagSweepDirection *= -1; //swap direction
+            } else {
+                aprilTagSweepCycles--;
+            }
+
+            standardDrive(forward, strafe, 0.3 * aprilTagSweepDirection, 0.3);
             return;
         }
 
-        AprilTagClusterDetection tagClusterFound = webcam.getFirstValidTag(); //returns the valid tag that was found
+        double error;
 
-        //camera is upside down, so bearing is inversed (*-1)
-        //this it would be [target - (-current)] or [target + current]
-        double error = APRIL_TAG_TARGET - tagClusterFound.ftcPose.bearing;
+        try {
+            error = APRIL_TAG_TARGET - webcam.getFirstValidTag().ftcPose.bearing;
+        } catch (NullPointerException e) {
+            error = APRIL_TAG_TARGET; //this shouldn't be needed, but it's not working without it so whatever
+        }
 
         if (Math.abs(error) <= APRIL_TAG_TOLERANCE) {
             rotate = 0;
@@ -202,8 +242,8 @@ public class OpModeUtils {
         aprilTagLastError = 0;
     }
 
-    public String getTargetedAprilTag() {
-        return webcam.getFoundCluster(0);
+    public AprilTagClusterDetection getTargetedAprilTag() {
+        return webcam.getFirstValidTag();
     }
 
     public boolean aprilTagFound() {
@@ -222,6 +262,22 @@ public class OpModeUtils {
         return webcam.getDetections();
     }
 
+    public void updateWebcam() {
+        webcam.update();
+    }
+
+    public boolean getIsAligned() {
+        double error;
+
+        try {
+            error = APRIL_TAG_TARGET - webcam.getFirstValidTag().ftcPose.bearing;
+        } catch (NullPointerException e) {
+            error = APRIL_TAG_TARGET; //this shouldn't be needed, but it's not working without it so whatever
+        }
+
+        return error <= APRIL_TAG_TOLERANCE;
+    }
+
 
 
     // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -229,7 +285,9 @@ public class OpModeUtils {
     // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
     public void intake() {
-        intakeMotor.setPower(0.5);
+        if (stopAll) {return;}
+
+        intakeMotor.setPower(0.4);
     }
 
     public void stopIntake() {
@@ -237,7 +295,29 @@ public class OpModeUtils {
     }
 
     public void emergencyEjectIntake(double time) {
+        if (stopAll) {return;}
+
         intakeMotor.setPower(-(0.5 + time));
+    }
+
+    public boolean getHasDetectedBallIntake() {
+        double distance = distanceSensor.getDistance(DistanceUnit.INCH);
+        double delta = Math.abs(distance - previousDistance);
+        previousDistance = distance;
+
+        if (delta > 1 && !distanceSensorTriggered) {
+            distanceSensorTriggered = true;
+            distanceSensorCooldown = 11; //10 cycles (~0.333 sec), 1 will be removed this method call
+        }
+
+        if (distanceSensorTriggered) {
+            distanceSensorCooldown--;
+            if (distanceSensorCooldown == 0) {
+                distanceSensorTriggered = false;
+            }
+        }
+
+        return distanceSensorTriggered && (distanceSensorCooldown == 10);
     }
 
 
@@ -247,24 +327,37 @@ public class OpModeUtils {
     // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
     public void shootPollen() {
+        if (stopAll) {return;}
+
+        if (pollenPID.isStable() && !pollenPID.isCalculatingAverage()) {
+            pollenPID.startAverageCalculation();
+        }
+
         pollenPID.loop();
     }
 
     public void endPollenShooting() {
         if (pollenServo.getPosition() == POLLEN_STOPPER_POSITION) {
             pollenShooter.setPower(0);
+            pollenPID.stopAverageCalculation();
         }
     }
 
     public void releasePollenFlowToShooter() {
+        if (stopAll) {return;}
+
         pollenServo.setPosition(POLLEN_RELEASE_POSITION);
     }
 
     public void blockPollenFlowToShooter() {
+        if (stopAll) {return;}
+
         pollenServo.setPosition(POLLEN_STOPPER_POSITION);
     }
 
     public void pollenMaxPowerMode(boolean on) {
+        if (stopAll) {return;}
+
         if (on) {
             pollenPID.maxPowerMode();
         } else {
@@ -273,16 +366,19 @@ public class OpModeUtils {
     }
 
 
-
     // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
     // NECTAR SHOOTING -----------------------------------------------------------------------------------------------------------------------------------------------------------------
     // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
     public void shootNectar() {
+        if (stopAll) {return;}
+
         nectarPID.loop();
     }
 
     public void endNectarShooting() {
+        if (stopAll) {return;}
+
         if (nectarServo.getPosition() == NECTAR_STOPPER_POSITION) {
             nectarShooter.setPower(0);
         } else {
@@ -291,11 +387,25 @@ public class OpModeUtils {
     }
 
     public void releaseNectarFlowToShooter() {
+        if (stopAll) {return;}
+
         nectarServo.setPosition(NECTAR_RELEASE_POSITION);
     }
 
     public void blockNectarFlowToShooter() {
+        if (stopAll) {return;}
+
         nectarServo.setPosition(NECTAR_STOPPER_POSITION);
+    }
+
+    public void nectarMaxPowerMode(boolean on) {
+        if (stopAll) {return;}
+
+        if (on) {
+            nectarPID.maxPowerMode();
+        } else {
+            nectarPID.resetDefaults();
+        }
     }
 
 

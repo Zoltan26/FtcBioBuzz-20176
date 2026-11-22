@@ -1,3 +1,22 @@
+# Version 1.5.0 (11/22/2026)
+    -Removed un-needed testing OpModes
+    -Added a random testing to test various things needed (will be changed often as different things need testing)
+    -Added stopAll to OpModeUtils, so we can "turn off" (stop doing things) with the call of a method
+    -Added distance sensor to detect number of balls intaken
+        -If we are holding 4, will reverse intake for a little bit to eject potential overpossesed balls
+        -Will not allow intake to function unless balls stored
+        -End shooting will reset ball stored to allow you to intake again
+    -Added average error calculation to the PID, used to detect error spikes indicative of game elements being shot
+        -tracks game elements being shot so we can maintain an accurate ball stored counter
+    -Added comments to very confusing intake code
+    -When AprilTags aren't detected during AprilTag drive, it will now sweep back and forth instead of just spinning
+        -This still gives us extra tolerance on facing direction, but reduces the "useless" time
+        -We will have to start of somewhat aligned though, previously you could start in any orientation
+        -Sweep isn't working the most consistently it seems, might need to be fixed on the field
+    -April tag detection and alignment fixed, however VisionPortal sucks, and thus it can't find AprilTags often, so its not even that useful
+
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
 # VERSION 1.4.1 (11/21/2026)
     -FOLLOW UP PATCH TO PREVIOUS (this may be akin in size an update, but is 1.4.1 because its a follow-up)
     -Fixed field-centric drive (was using degrees instead of radians lol)

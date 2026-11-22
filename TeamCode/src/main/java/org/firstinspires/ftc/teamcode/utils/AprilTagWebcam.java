@@ -24,7 +24,7 @@ public class AprilTagWebcam {
     private final VisionPortal visionPortal;
     private ArrayList<AprilTagDetection> detections = new ArrayList<>();
     private final ArrayList<AprilTagClusterDetection> validDetections = new ArrayList<>();
-    private float decimation = 2;
+    private float decimation = 3;
     private String validTagPrefix;
 
     public AprilTagWebcam(HardwareMap hardwareMap, AllianceColor alliance) {
@@ -102,21 +102,7 @@ public class AprilTagWebcam {
     }
     */
 
-    public String getFoundCluster(int index) {
-
-        if (detections.isEmpty() || detections.size() <= index) {
-            return "";
-        }
-
-        if (detections.get(index) instanceof AprilTagClusterDetection) {
-            return ((AprilTagClusterDetection) detections.get(index)).metadata.name;
-        } else {
-            return "";
-        }
-    }
-
     public boolean aprilTagFound() {
-        update();
         return !detections.isEmpty();
     }
 
@@ -137,7 +123,6 @@ public class AprilTagWebcam {
     }
 
     public AprilTagClusterDetection getFirstValidTag() {
-        update();
         if (validDetections.isEmpty()) {
             return null;
         } else {

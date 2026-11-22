@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.MainTeleops.RobotTeleopMecanum_Iterative;
 import org.firstinspires.ftc.teamcode.utils.AllianceColor;
 import org.firstinspires.ftc.teamcode.utils.PIDController;
 
-@TeleOp(name="PID Tuning", group="PID")
+@TeleOp(name="PID Tuning", group="Testing PID")
 public class RobotTeleopPIDTesting extends RobotTeleopMecanum_Iterative {
 
     private boolean testingActive = false;

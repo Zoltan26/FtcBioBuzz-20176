@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.MainTeleops.RobotTeleopMecanum_Iterative;
 import org.firstinspires.ftc.teamcode.utils.AllianceColor;
 import org.firstinspires.ftc.teamcode.utils.OpModeUtils;
 
-@TeleOp(name="proportional finding", group="PID")
+@TeleOp(name="proportional finding", group="Testing PID")
 public class kPfinding extends RobotTeleopMecanum_Iterative {
 
     //double Kf = 0.0004;

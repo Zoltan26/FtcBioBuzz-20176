@@ -19,14 +19,15 @@ public class PIDController {
     //target = 1330
     //6 volleys, raise by 60
 
-    double error;
+    private double error;
+    private double averageError = 0;
+    private double standardDeviation = 0;
+    private double averageDenominator = 0;
+    private double totalError = 0;
+    private boolean calculatingAverage = false;
+    private final double spikeFactor = 5;
 
-    protected final double STABILIZATION_TOLERANCE = 100;
-    protected final double STABILIZATION_MINIMUM_THRESHOLD = 250;
-    protected final double STABILIZATION_CHECKS_REQUIRED = 30;
-    protected final double STABILIZATION_MISSES_ALLOWED = 15;
-    protected double stabilizationChecks = 0;
-    protected double stabilizationChecksMissed = 0;
+    protected final double STABILIZATION_TOLERANCE = 50;
 
     public PIDController(DcMotor motor, double targetSpeed) {
         this((DcMotorEx) motor, targetSpeed);
@@ -37,11 +38,39 @@ public class PIDController {
         this.targetSpeed = clamp(targetSpeed, 0, 2000);
     }
 
+    public void resetAverageCalculation() {
+        averageError = 0;
+        averageDenominator = 0;
+        standardDeviation = 0;
+        totalError = 0;
+    }
+
+    public void startAverageCalculation() {
+        resetAverageCalculation();
+        calculatingAverage = true;
+    }
+
+    public void stopAverageCalculation() {
+        resetAverageCalculation();
+        calculatingAverage = false;
+    }
+
+    public boolean isCalculatingAverage() {
+        return calculatingAverage;
+    }
+
     public void loop() {
         error = targetSpeed - motor.getVelocity();
 
         double output = (error * Kp) + (targetSpeed * Kf) + Ks;
         motor.setPower(clamp(output, 0, 1));
+
+        if (calculatingAverage) {
+            totalError += error;
+            averageDenominator++;
+            averageError = totalError / averageDenominator;
+            standardDeviation += (error - averageError) / averageDenominator;
+        }
     }
 
     public double getError() {
@@ -84,26 +113,10 @@ public class PIDController {
     }
 
     public boolean isStable() {
-        //returns if we are lingering close to target speed for a while
-        //basically if abs(error) is within X for Y iterations
-        //X and Y being the two constants, tolerance and checks required
-        //also if we miss for 1 check, that's fine, but if we start missing a lot, not stable
-        //if waaay off, then stable is def not good
+        //just needs to know when the PID has gotten close to target
+        //use to start average error tracking while ignoring the big error spike at the start
 
-        if (Math.abs(error) <= STABILIZATION_TOLERANCE) {
-            stabilizationChecks++;
-        } else if (Math.abs(error) >= STABILIZATION_MINIMUM_THRESHOLD) {
-            stabilizationChecks = 0;
-            stabilizationChecksMissed = 0;
-        } else {
-            stabilizationChecksMissed++;
-            if (stabilizationChecksMissed > STABILIZATION_MISSES_ALLOWED) {
-                stabilizationChecks = 0;
-                stabilizationChecksMissed = 0;
-            }
-        }
-
-        return stabilizationChecks >= STABILIZATION_CHECKS_REQUIRED;
+        return Math.abs(error) <= STABILIZATION_TOLERANCE;
     }
 
 }
