@@ -1,10 +1,10 @@
 
-package org.firstinspires.ftc.teamcode.Autos.Runnable;
+package org.firstinspires.ftc.teamcode.Autos.src;
 
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
-import org.firstinspires.ftc.teamcode.Autos.src.FirstTipRiskyAuto;
 import org.firstinspires.ftc.teamcode.utils.AllianceColor;
+import org.firstinspires.ftc.teamcode.utils.OpModeUtils;
 
 
 /*
@@ -25,16 +25,19 @@ import org.firstinspires.ftc.teamcode.utils.AllianceColor;
  *
  */
 
-@Autonomous(name="First-Tip Blue Risky", group="Robot", preselectTeleOp = "BioBuzz - Blue Alliance")
-public class FirstTipBlueRisky extends FirstTipRiskyAuto {
+@Autonomous(name="Path Testing", group="Testing")
+public class PathTesting extends GenericAuto {
 
     /* Declare OpMode members. */
     //done in utils
 
     @Override
     public void runOpMode() {
-        this.alliance = AllianceColor.BLUE;
-        super.runOpMode();
+        //works!
+        utils = new OpModeUtils(hardwareMap, AllianceColor.UNAFFILIATED);
+        waitForStart();
+
+        firePollenVolley();
     }
 
 }

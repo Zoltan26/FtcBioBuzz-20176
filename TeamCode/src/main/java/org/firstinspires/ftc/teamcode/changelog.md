@@ -1,10 +1,41 @@
-# Version 1.5.0 (11/22/2026)
+# VERSION 1.6.0 (11/29/2026)
+    -Fixed changelog for a previous version
+    -Having 4 balls will automatically turn off intake, but not prevent re-enabling it
+        -This is to reduce impact of code-malfunctions and to make the system less restrictive and more assistive
+    -Fixed the delay for auto turning off/ejecting intake
+    -Added a delay to being able to turn it back on to prevent enabling intake when driver attempts to stop it (out of habit)
+    -Added dual-driver OpMode, to test having 2 active drivers
+        -It has been determined that dual driver is better, and thus the testing OpMode has replaced the normal one
+
+    -Improved AprilTag alignment by involving the IMU because Webcam doesn't detect AprilTags frequently enough to align well
+        -Instead, it updates IMU target yaw every detection, and uses IMU heading to align
+        -This allows it to align even while it can't see the tag, just as long as it's seen once
+    -Note: currently the port to Main TeleOp is not working, will be fixed in the next update
+
+    -Created shooting testing OpMode to test shooting consistency and provide shooting-specific info for testing and analyzing purposes
+    -PIDController class now has more getters to access more information about the PID
+    -Added a motor power increase to PIDController when battery voltage is low (kicks in when below 12 volts)
+    -Improved accuracy of PID error spike detection, and implemented it to detect number of balls shot
+        -This is an attempt to maintain a more accurate count of balls, but is slightly more prone to error
+    -Automatically drops servo when shooter is stable to optimize shooting time
+
+    -Removed "Risky/Safe" FirstTipAuto to make one normal FirstTipAuto
+        -Previously, risky/safe distinction was because auto consistency was lacking
+        -Now auto is very good, and doesn't need that distinction. Thus is has been removed in favor of one single FirstTipAuto
+    -Added more methods to GenericAuto to allow more modular code and less repetition
+    -GenericAuto now uses IMU yaw to rotate instead of...time (which didn't work very well, shocker, I know)
+    -Added PathTesting auto so we can test pathing and other auto-related things more quickly and easily
+    -Fixed autos so they will always be facing the correct rotation for Field Centric drive to take over properly
+        -Previously you would need to reset yaw at the start, now its oriented correctly at the end of auto so that isn't needed
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+# VERSION 1.5.0 (11/22/2026)
     -Removed un-needed testing OpModes
     -Added a random testing to test various things needed (will be changed often as different things need testing)
     -Added stopAll to OpModeUtils, so we can "turn off" (stop doing things) with the call of a method
     -Added distance sensor to detect number of balls intaken
         -If we are holding 4, will reverse intake for a little bit to eject potential overpossesed balls
-        -Will not allow intake to function unless balls stored
+        -Will not allow intake to function unless balls stored is less than 4
         -End shooting will reset ball stored to allow you to intake again
     -Added average error calculation to the PID, used to detect error spikes indicative of game elements being shot
         -tracks game elements being shot so we can maintain an accurate ball stored counter

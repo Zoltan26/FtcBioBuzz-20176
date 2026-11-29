@@ -20,7 +20,7 @@ public class RobotTeleopPIDTesting extends RobotTeleopMecanum_Iterative {
 
 
     private final double[] speed = {800, 1300, 1310, 1320, 1330, 1340, 1350, 1360, 1370, 1380, 1390, 1400};
-    private int speedIndex = 4;
+    private int speedIndex = 6;
     private final double[] increments = {0.1, 0.01, 0.001, 0.0001, 0.00001, 0.000001, 0.0000001, 0.00000001};
     private int incrementIndex = 3;
     private boolean reverseAdd = false;
@@ -37,7 +37,7 @@ public class RobotTeleopPIDTesting extends RobotTeleopMecanum_Iterative {
     public void init() {
         referenceMotor = hardwareMap.get(DcMotor.class, "pollen_shooter");
         referenceMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        pid = new PIDController(referenceMotor, speed[speedIndex]);
+        pid = new PIDController(referenceMotor, hardwareMap, speed[speedIndex]);
         pid.tune(Kp, Kf, Ks, speed[speedIndex]);
         this.alliance = AllianceColor.UNAFFILIATED;
 

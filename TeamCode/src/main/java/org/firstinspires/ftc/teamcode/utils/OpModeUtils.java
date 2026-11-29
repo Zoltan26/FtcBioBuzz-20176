@@ -39,7 +39,7 @@ public class OpModeUtils {
 
 
     //CONSTANTS
-    private final double POLLEN_SHOOTER_SPEED = 1330;
+    private final double POLLEN_SHOOTER_SPEED = 1350;
     private final double NECTAR_SHOOTER_SPEED = 1550; //this is guess, not real. must find
     private final double POLLEN_RELEASE_POSITION = 0.15;
     private final double POLLEN_STOPPER_POSITION = 0.375;
@@ -50,15 +50,14 @@ public class OpModeUtils {
 
     //APRIL TAG STUFF
     private AllianceColor alliance;
-    private final double APRIL_TAG_TARGET = 6;
+    private final double APRIL_TAG_TARGET = 10;
     private final double APRIL_TAG_TOLERANCE = 2;
     private final double APRIL_TAG_KP = 0.02;
     private final double APRIL_TAG_KD = 0.15;
     private double aprilTagLastError = 0;
     private final ElapsedTime aprilTagTimer = new ElapsedTime();
-    private int aprilTagSweepCycles = 0; //used to track sweeping back and forth
-    private final int APRIL_TAG_SWEEP_MAX_CYCLES = 90; //how many loop cycles to sweep before turning the other way
-    private int aprilTagSweepDirection = 1; //tracks which direction april tag sweep goes
+    private double imuTargetYaw = Double.NaN;
+    private double aprilTagError = 0;
 
 
     //VARIABLES
@@ -115,8 +114,8 @@ public class OpModeUtils {
         pollenShooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         //nectarShooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
-        this.pollenPID = new PIDController(pollenShooter, POLLEN_SHOOTER_SPEED);
-        this.nectarPID = new PIDController(nectarShooter, NECTAR_SHOOTER_SPEED);
+        this.pollenPID = new PIDController(pollenShooter, hardwareMap, POLLEN_SHOOTER_SPEED);
+        this.nectarPID = new PIDController(nectarShooter, hardwareMap, NECTAR_SHOOTER_SPEED);
 
         //add dedicated tunes if needed
         //format: pid.tune(Kp, Kd, Kf)
@@ -192,50 +191,43 @@ public class OpModeUtils {
 
     public void aprilTagDrive(double forward, double strafe, double speed) {
         if (stopAll) {return;}
+        if (Double.isNaN(imuTargetYaw)) {return;} //we have never seen an april tag
 
-        webcam.update();
         double rotate;
 
-        //if we didn't find a tag, we should sweep back and forth to try and find it
-        //still requires generally accurate rotation, but adds some lenience
-        if (!webcam.validAprilTagFound()) {
-            if (aprilTagSweepCycles == 0) {
-                aprilTagSweepCycles = APRIL_TAG_SWEEP_MAX_CYCLES;
-                aprilTagSweepDirection *= -1; //swap direction
-            } else {
-                aprilTagSweepCycles--;
-            }
-
-            standardDrive(forward, strafe, 0.3 * aprilTagSweepDirection, 0.3);
-            return;
-        }
-
-        double error;
-
-        try {
-            error = APRIL_TAG_TARGET - webcam.getFirstValidTag().ftcPose.bearing;
-        } catch (NullPointerException e) {
-            error = APRIL_TAG_TARGET; //this shouldn't be needed, but it's not working without it so whatever
-        }
-
-        if (Math.abs(error) <= APRIL_TAG_TOLERANCE) {
+        if (Math.abs(aprilTagError) <= APRIL_TAG_TOLERANCE) {
             rotate = 0;
         } else {
-            double pTerm = error * APRIL_TAG_KP;
-            double dTerm = ((error - aprilTagLastError) / aprilTagTimer.seconds()) * APRIL_TAG_KD;
+            double pTerm = aprilTagError * APRIL_TAG_KP;
+            double dTerm = ((aprilTagError - aprilTagLastError) / aprilTagTimer.seconds()) * APRIL_TAG_KD;
 
             rotate = Range.clip(pTerm + dTerm, -0.2, 0.2);
-            rotate = -rotate;
         }
 
         //all vals are negative because "forward" for the april tag is shooter side
-        standardDrive(-forward, -strafe, -rotate, speed);
-
-        aprilTagLastError = error;
+        standardDrive(-forward, -strafe, -rotate, 1);
+        aprilTagLastError = aprilTagError;
     }
 
-    public void aprilTagLoop() {
+    public void resetAprilTagLoopTimer() {
         aprilTagTimer.reset();
+    }
+
+    public void aprilTagUpdate() {
+        //camera is opposite "forward" so yaw is 180 degrees of camera
+        //that being said, we need to pretend like camera is forward for the sake of alignment
+        double currentYaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES) - IMU_OFFSET;
+
+        if (validTargetFound()) {
+            try {
+                imuTargetYaw = currentYaw + APRIL_TAG_TARGET + getValidTag().ftcPose.bearing;
+            } catch (NullPointerException e) {
+                //I have no idea why this is a problem, but it is, so here we go!
+                imuTargetYaw = 0;
+            }
+        }
+
+        aprilTagError = imuTargetYaw - currentYaw;
     }
 
     public void resetAprilTagLastError() {
@@ -267,15 +259,7 @@ public class OpModeUtils {
     }
 
     public boolean getIsAligned() {
-        double error;
-
-        try {
-            error = APRIL_TAG_TARGET - webcam.getFirstValidTag().ftcPose.bearing;
-        } catch (NullPointerException e) {
-            error = APRIL_TAG_TARGET; //this shouldn't be needed, but it's not working without it so whatever
-        }
-
-        return error <= APRIL_TAG_TOLERANCE;
+        return aprilTagError <= APRIL_TAG_TOLERANCE;
     }
 
 
@@ -334,17 +318,23 @@ public class OpModeUtils {
         }
 
         pollenPID.loop();
+
+        if (pollenPID.isStable()) {
+            releasePollenFlowToShooter();
+        } else {
+            blockPollenFlowToShooter();
+        }
     }
 
     public void endPollenShooting() {
-        if (pollenServo.getPosition() == POLLEN_STOPPER_POSITION) {
-            pollenShooter.setPower(0);
-            pollenPID.stopAverageCalculation();
-        }
+        pollenShooter.setPower(0);
+        pollenPID.stopAverageCalculation();
+        blockPollenFlowToShooter();
     }
 
     public void releasePollenFlowToShooter() {
         if (stopAll) {return;}
+        if (!getPollenPIDStable()) {return;}
 
         pollenServo.setPosition(POLLEN_RELEASE_POSITION);
     }
@@ -418,21 +408,73 @@ public class OpModeUtils {
         return pollenPID.getCurrentSpeed();
     }
 
-    public double getNectarSpeed() {
-        return nectarPID.getCurrentSpeed();
-    }
-
     public double getPollenTargetSpeed() {
         return pollenPID.getTargetSpeed();
+    }
+
+    public double getPollenPower() {
+        return pollenShooter.getPower();
+    }
+
+    public boolean getPollenPIDStable() {
+        return pollenPID.isStable();
+    }
+
+    public double getPollenPIDError() {
+        return pollenPID.getError();
+    }
+
+    public double getPollenPIDAverageError() {
+        return pollenPID.getAverageError();
+    }
+
+    public double getPollenStableDuration() {
+        return pollenPID.getStableDuration();
+    }
+
+    public double getPollenPIDStandardDeviation() {
+        return pollenPID.getStandardDeviation();
+    }
+
+    public boolean getPollenPIDErrorSpiked() {
+        return pollenPID.errorSpike();
+    }
+
+    /* don't need now, can cause errors if called
+    public double getNectarSpeed() {
+        return nectarPID.getCurrentSpeed();
     }
 
     public double getNectarTargetSpeed() {
         return nectarPID.getTargetSpeed();
     }
 
-    public double getPollenPower() {
-        return pollenShooter.getPower();
+    public double getNectarPower() {
+        return nectarShooter.getPower();
     }
+
+    public boolean getNectarPIDStable() {
+        return nectarPID.isStable();
+    }
+
+    public double getNectarPIDError() {
+        return nectarPID.getError();
+    }
+
+    public double getNectarPIDAverageError() {
+        return nectarPID.getAverageError();
+    }
+
+    public double getNectarStableDuration() {
+        return nectarPID.getStableDuration();
+    }
+
+    public double getNectarPIDStandardDeviation() {
+        return nectarPID.getStandardDeviation();
+    }
+
+     */
+
 
     public void changePollenSpeed(int amount) {
         pollenPID.changeTargetSpeed(pollenPID.getTargetSpeed() + amount);
@@ -450,17 +492,13 @@ public class OpModeUtils {
         webcam.changeDecimation(amount);
     }
 
-    public boolean getPollenPIDStable() {
-        return pollenPID.isStable();
-    }
-
-    public boolean getNectarPIDStable() {
-        return nectarPID.isStable();
-    }
-
     public void setAlliance(AllianceColor alliance) {
         this.alliance = alliance;
         webcam.changeAlliance(alliance);
+    }
+
+    public double getIMUYaw() {
+        return imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
     }
 
 }

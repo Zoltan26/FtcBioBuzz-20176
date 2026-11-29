@@ -2,19 +2,19 @@ package org.firstinspires.ftc.teamcode.TestingTeleops;
 
 import android.annotation.SuppressLint;
 
+import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DistanceSensor;
+import com.qualcomm.robotcore.hardware.IMU;
+import com.qualcomm.robotcore.hardware.IrSeekerSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.MainTeleops.RobotTeleopMecanum_Iterative;
 import org.firstinspires.ftc.teamcode.utils.AllianceColor;
 import org.firstinspires.ftc.teamcode.utils.OpModeUtils;
-import org.firstinspires.ftc.teamcode.utils.PIDController;
-import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 
 @TeleOp(name="Random Testing", group="Random Testing")
 public class RobotTeleopRandomTesting extends RobotTeleopMecanum_Iterative {
@@ -22,20 +22,22 @@ public class RobotTeleopRandomTesting extends RobotTeleopMecanum_Iterative {
     //random testing, will vary depending on what needs it
     private OpModeUtils utils;
 
-    private final double APRIL_TAG_TARGET = -9;
-    private final double APRIL_TAG_TOLERANCE = 1.5;
-    private final double APRIL_TAG_KP = 0.04;
+    private final double APRIL_TAG_TARGET = 10;
+    private final double APRIL_TAG_TOLERANCE = 2;
+    private final double APRIL_TAG_KP = 0.02;
     private final double APRIL_TAG_KD = 0.15;
     private double aprilTagLastError = 0;
     private final ElapsedTime aprilTagTimer = new ElapsedTime();
-    private int aprilTagSweepCycles = 0; //used to track sweeping back and forth
-    private final int APRIL_TAG_SWEEP_MAX_CYCLES = 100; //how many loop cycles to sweep before turning the other way
-    private int aprilTagSweepDirection = 1; //tracks which direction april tag sweep goes
-
+    private double imuTargetYaw = Double.NaN;
+    private final double IMU_OFFSET = 5;
+    private IMU imu;
 
     @Override
     public void init() {
         utils = new OpModeUtils(hardwareMap, AllianceColor.BLUE);
+        imu = hardwareMap.get(IMU.class, "imu");
+        imu.initialize(new IMU.Parameters(new RevHubOrientationOnRobot(RevHubOrientationOnRobot.LogoFacingDirection.DOWN, RevHubOrientationOnRobot.UsbFacingDirection.BACKWARD)));
+        imu.resetYaw();    //wow ^ long
 
         telemetry.addData(">", "Robot Ready.  Press START.");
     }
@@ -45,10 +47,30 @@ public class RobotTeleopRandomTesting extends RobotTeleopMecanum_Iterative {
     @Override
     public void loop() {
 
+        //webcam stuff
+        utils.updateWebcam();
+
         double forward = -gamepad1.left_stick_y;
         double strafe = gamepad1.left_stick_x;
         double rotate = gamepad1.right_stick_x;
-        utils.updateWebcam();
+
+        //camera is opposite "forward" so yaw is 180 degrees of camera
+        //that being said, we need to pretend like camera is forward for the sake of alignment
+        double currentYaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES) - IMU_OFFSET;
+        double error = imuTargetYaw - currentYaw;
+
+        //if we find a tag, update IMU target, uses IMU to align
+        if (utils.validTargetFound()) {
+            //this may be wrong?
+            try {
+                //reminder that we are pretending forward is camera side even though it's not
+                //thus the signs of tag target and bearing are flipped
+                imuTargetYaw = currentYaw + APRIL_TAG_TARGET + utils.getValidTag().ftcPose.bearing;
+            } catch (NullPointerException e) {
+                //I have no idea why this is a problem, but it is, so here we go!
+                imuTargetYaw = 0;
+            }
+        }
 
         if (gamepad1.dpadUpWasPressed()) {
             utils.changeCameraDecimation(0.1f);
@@ -59,65 +81,51 @@ public class RobotTeleopRandomTesting extends RobotTeleopMecanum_Iterative {
         }
 
         if (gamepad1.a) {
-            telemetry.addLine("APRIL TAG ALIGNMENT");
-            AprilTagClusterDetection tagClusterFound = utils.getTargetedAprilTag(); //returns the valid tag that was found
-
-            /*
-            //if we didn't find a tag, we should sweep back and forth to try and find it
-            //still requires generally accurate rotation, but adds some lenience
-            if (!utils.validTargetFound()) {
-                if (aprilTagSweepCycles == 0) {
-                    aprilTagSweepCycles = APRIL_TAG_SWEEP_MAX_CYCLES;
-                    aprilTagSweepDirection *= -1; //swap direction
-                } else {
-                    aprilTagSweepCycles--;
-                }
-
-                utils.standardDrive(forward, strafe, 0.5 * aprilTagSweepDirection, 0.4);
-            */
-            if (tagClusterFound == null) {
-                telemetry.addLine("TARGET NOT FOUND");
-                utils.standardDrive(forward, strafe, rotate, 1);
-            } else {
-                double error;
-
-                try {
-                    error = APRIL_TAG_TARGET - tagClusterFound.ftcPose.bearing;
-                } catch (NullPointerException e) {
-                    error = APRIL_TAG_TARGET; //this shouldn't be needed, but I don't know, whatever
-                }
-
+            if (!Double.isNaN(imuTargetYaw)) {
                 if (Math.abs(error) <= APRIL_TAG_TOLERANCE) {
                     rotate = 0;
                 } else {
                     double pTerm = error * APRIL_TAG_KP;
                     double dTerm = ((error - aprilTagLastError) / aprilTagTimer.seconds()) * APRIL_TAG_KD;
 
-                    rotate = Range.clip(pTerm + dTerm, -0.25, 0.25);
-                    rotate = -rotate;
+                    rotate = Range.clip(pTerm + dTerm, -0.2, 0.2);
                 }
 
                 //all vals are negative because "forward" for the april tag is shooter side
                 utils.standardDrive(-forward, -strafe, -rotate, 1);
-
                 aprilTagLastError = error;
-
-                telemetry.addData("Target", tagClusterFound.metadata.name);
-                telemetry.addData("Bearing", tagClusterFound.ftcPose.bearing);
-                telemetry.addData("Error", error);
-                telemetry.addData("Rotation", rotate);
             }
-
         } else {
             utils.standardDrive(forward, strafe, rotate, 1);
-            aprilTagLastError = 0;
-            telemetry.addLine("normal drive");
-            telemetry.addData("Tag found", utils.validTargetFound());
+            utils.resetAprilTagLastError();
         }
 
-        aprilTagTimer.reset();
+        utils.resetAprilTagLoopTimer();
+
+
+
+        //telem
+        if (utils.aprilTagFound()) {
+            if (utils.validTargetFound()) {
+                telemetry.addLine("April Tag: VALID");
+            } else {
+                telemetry.addLine("April Tag: FOUND");
+            }
+
+            try {
+                telemetry.addData("AT Info", utils.getTargetedAprilTag().metadata.name);
+            } catch (NullPointerException e) {
+                telemetry.addLine("AT Info: NPE CAUGHT");
+            }
+        } else {
+            telemetry.addLine("April Tag: NONE");
+            telemetry.addLine("AT Info: NONE");
+        }
 
         telemetry.addData("Decimation", utils.getCameraDecimation());
+        telemetry.addData("Target Yaw", imuTargetYaw);
+        telemetry.addData("Current Yaw", currentYaw);
+        telemetry.addData("Error", error);
         telemetry.update();
     }
 

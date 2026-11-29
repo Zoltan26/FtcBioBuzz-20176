@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.Autos.Runnable;
 
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
-import org.firstinspires.ftc.teamcode.Autos.src.FirstTipRiskyAuto;
+import org.firstinspires.ftc.teamcode.Autos.src.FirstTipAuto;
 import org.firstinspires.ftc.teamcode.utils.AllianceColor;
 
 
@@ -25,8 +25,8 @@ import org.firstinspires.ftc.teamcode.utils.AllianceColor;
  *
  */
 
-@Autonomous(name="First-Tip Red Risky", group="Robot", preselectTeleOp = "BioBuzz - Red Alliance")
-public class FirstTipRedRisky extends FirstTipRiskyAuto {
+@Autonomous(name="First-Tip Red", group="Robot", preselectTeleOp = "BioBuzz - Red Alliance")
+public class FirstTipRed extends FirstTipAuto {
 
     /* Declare OpMode members. */
     //done in utils

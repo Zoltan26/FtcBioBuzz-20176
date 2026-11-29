@@ -24,7 +24,7 @@ import org.firstinspires.ftc.teamcode.utils.OpModeUtils;
  *
  */
 
-public class FirstTipRiskyAuto extends GenericAuto {
+public class FirstTipAuto extends GenericAuto {
 
     /* Declare OpMode members. */
     //done in utils
@@ -38,52 +38,20 @@ public class FirstTipRiskyAuto extends GenericAuto {
         ElapsedTime timer = new ElapsedTime(); //starts counting from "start" NOT "init"
 
         // Step through each leg of the path -----------------------------------------------------------------------------------------------------
-        while (timer.seconds() < 5.2) {
-            if (timer.seconds() <= 4.5) {
-                utils.shootPollen();
-                if (timer.seconds() > 2) {
-                    utils.releasePollenFlowToShooter();
-                }
-            } else {
-                //got to give it time to go back up before we stop shooting
-                //this is to prevent a ball getting stuck in the shooter
-                utils.blockPollenFlowToShooter();
-            }
-        }
+        firePollenVolley();
 
-        utils.blockPollenFlowToShooter();
-        utils.endPollenShooting();
-
+        //get off the wall
         utils.standardDrive(-1, 0, 0, 0.2);
         sleep(100);
 
-        /* various auto path attempts
-        //scuffed by might work?
-        rotate(-1, 45);
-        move(-1, 1.42); //~sqrt(2), because we are going diagonally across a tile
-        rotate(1, 45);
-        move(-1, 1); //straight 1 tile
-        rotate(-1, 45);
-        move(-1, 1.42);
-        rotate(1, 45);
         move(-1, 0.8);
-
-
-        //go forward under the hive, risks crossing center line and hitting opponents
-        move(-1, 5.5);
-        rotate(-1, 80);
-        move(-1, 3.5);
-        */
-
-        move(-1, 0.8);
-        rotate(-1, 65);
+        rotate(-1, 90);
         move(-1, 1.1);
-        rotate(1, 65);
-        move(-1, 4);
-        rotate(-1, 65);
-        move(-1, 0.8);
-
-
+        rotate(1, 90);
+        move(-1, 4.2);
+        rotate(-1, 90);
+        move(-1, 1);
+        rotate(1, 180); //orient for field-centric
         utils.stopMoving();
 
         // Finish --------------------------------------------------------------------------------------------------------------------------------

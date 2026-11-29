@@ -4,7 +4,6 @@ import android.util.Size;
 
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
-import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
@@ -16,7 +15,6 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
 import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
 
 import java.util.ArrayList;
-import java.util.List;
 
 public class AprilTagWebcam {
 
@@ -24,7 +22,7 @@ public class AprilTagWebcam {
     private final VisionPortal visionPortal;
     private ArrayList<AprilTagDetection> detections = new ArrayList<>();
     private final ArrayList<AprilTagClusterDetection> validDetections = new ArrayList<>();
-    private float decimation = 3;
+    private float decimation = 3.2f;
     private String validTagPrefix;
 
     public AprilTagWebcam(HardwareMap hardwareMap, AllianceColor alliance) {

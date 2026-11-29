@@ -37,37 +37,15 @@ public class SecondTipAuto extends GenericAuto {
         // Define and Initialize Motors/Servos ---------------------------------------------------------------------------------------------------
         utils = new OpModeUtils(hardwareMap, alliance); //deals with hardware
         waitForStart(); //wait until driver hits "Start"
-        ElapsedTime timer = new ElapsedTime(); //starts counting from "start" NOT "init"
-        while (timer.seconds() < 15) {
-            utils.stopMoving(); //wait for tip
-        }
-        timer.reset();
 
         // Step through each leg of the path -----------------------------------------------------------------------------------------------------
-
-        //ensure a tag has been found = tip has happened
-        //don't want to shoot unless tip is confirmed (no waste balls plz)
-        if (utils.validTargetFound()) {
-            while (timer.seconds() < 5.2) {
-                if (timer.seconds() <= 4.5) {
-                    utils.shootPollen();
-                    if (timer.seconds() > 2) {
-                        utils.releasePollenFlowToShooter();
-                    }
-                } else {
-                    //got to give it time to go back up before we stop shooting
-                    //this is to prevent a ball getting stuck in the shooter
-                    utils.blockPollenFlowToShooter();
-                }
-            }
-
-            utils.blockPollenFlowToShooter();
-            utils.endPollenShooting();
-        }
+        waitForTipDetection();
+        firePollenVolley();
 
         move(-1, 1.25);
-        rotate(1, 70);
+        rotate(1, 90);
         move(-1, 2.2);
+        //already oriented for field-centric
         utils.stopMoving();
 
         // Finish --------------------------------------------------------------------------------------------------------------------------------
