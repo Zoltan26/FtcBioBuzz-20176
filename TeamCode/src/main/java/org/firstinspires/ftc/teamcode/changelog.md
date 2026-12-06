@@ -1,3 +1,23 @@
+# VERSION 1.7.0 (12/06/2026)
+    -Fixed an oversight in auto
+    -Fixed error spiking returning true several times per spike
+    -Removed auto-eject to reduce impact of errors
+    -Modified drive controls as requested by driver
+    -Now using encoder drive for auto, as opposed to drive by time
+        -required some changes to First and Second tip auto's pathing
+        -drastically improves Auto pathing consistence and ease of coding new Autos
+    -Removed un-needed telemetry system
+    -Updated telemetry output (specifically AprilTag related information)
+    -Added AprilTagStatus enum for ease's sake
+    -AprilTag alignment has been improved but still not working so well
+        -Not a big enough issue at the moment to be worth spending a lot of time on
+
+    -Currently problematic: (to be addressed in a future update)
+        -AprilTag alignment
+        -Auto movement
+        -Driving (might be mechanical)
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
 # VERSION 1.6.0 (11/29/2026)
     -Fixed changelog for a previous version
     -Having 4 balls will automatically turn off intake, but not prevent re-enabling it

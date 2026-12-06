@@ -40,19 +40,13 @@ public class FirstTipAuto extends GenericAuto {
         // Step through each leg of the path -----------------------------------------------------------------------------------------------------
         firePollenVolley();
 
-        //get off the wall
-        utils.standardDrive(-1, 0, 0, 0.2);
-        sleep(100);
-
-        move(-1, 0.8);
+        move(1, 2);
         rotate(-1, 90);
-        move(-1, 1.1);
+        move(1, 2.2);
         rotate(1, 90);
-        move(-1, 4.2);
-        rotate(-1, 90);
-        move(-1, 1);
-        rotate(1, 180); //orient for field-centric
-        utils.stopMoving();
+        move(1, 8.2);
+        rotate(1, 90); //orients for field-centric
+        move(-1, 1.8); //back into park
 
         // Finish --------------------------------------------------------------------------------------------------------------------------------
         telemetry.addData("Path Complete", "");

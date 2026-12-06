@@ -18,6 +18,8 @@ import java.util.ArrayList;
 
 public class OpModeUtils {
 
+    //diam = 4 inches
+
     //OP MODE MEMBERS
     protected DcMotor frontRight;
     protected DcMotor frontLeft;
@@ -39,25 +41,29 @@ public class OpModeUtils {
 
 
     //CONSTANTS
-    private final double POLLEN_SHOOTER_SPEED = 1350;
-    private final double NECTAR_SHOOTER_SPEED = 1550; //this is guess, not real. must find
-    private final double POLLEN_RELEASE_POSITION = 0.15;
-    private final double POLLEN_STOPPER_POSITION = 0.375;
-    private final double NECTAR_RELEASE_POSITION = 0.15; //make sure this is right
-    private final double NECTAR_STOPPER_POSITION = 0.375; //make sure this is right
-    private final double IMU_OFFSET = 5;
+    protected final double POLLEN_SHOOTER_SPEED = 1350;
+    protected final double NECTAR_SHOOTER_SPEED = 1550; //this is guess, not real. must find
+    protected final double POLLEN_RELEASE_POSITION = 0.15;
+    protected final double POLLEN_STOPPER_POSITION = 0.375;
+    protected final double NECTAR_RELEASE_POSITION = 0.15; //make sure this is right
+    protected final double NECTAR_STOPPER_POSITION = 0.375; //make sure this is right
+    protected final double IMU_OFFSET = 5;
+    protected final double DRIVE_MOTOR_COUNTS_PER_REVOLUTION = 720; //normally 1440, but 2:1 gear ratio
+    protected final double DRIVE_WHEEL_DIAMETER_INCHES = 4;
+    protected final double DRIVE_WHEEL_CIRCUMFERENCE_INCHES = DRIVE_WHEEL_DIAMETER_INCHES * Math.PI;
 
 
     //APRIL TAG STUFF
-    private AllianceColor alliance;
-    private final double APRIL_TAG_TARGET = 10;
-    private final double APRIL_TAG_TOLERANCE = 2;
-    private final double APRIL_TAG_KP = 0.02;
-    private final double APRIL_TAG_KD = 0.15;
-    private double aprilTagLastError = 0;
-    private final ElapsedTime aprilTagTimer = new ElapsedTime();
-    private double imuTargetYaw = Double.NaN;
-    private double aprilTagError = 0;
+    private AllianceColor alliance; //currently not used, but will be when we do stuff (like nectar color det or smth)
+    protected final double APRIL_TAG_TARGET = 10;
+    protected final double APRIL_TAG_TOLERANCE = 2;
+    protected final double APRIL_TAG_KP = 0.02;
+    protected final double APRIL_TAG_KD = 0.15;
+    protected double aprilTagLastError = 0;
+    protected final ElapsedTime aprilTagTimer = new ElapsedTime();
+    protected double imuTargetYaw = Double.NaN;
+    protected double aprilTagError = 0;
+    protected ElapsedTime lastDetectionTimer = new ElapsedTime();
 
 
     //VARIABLES
@@ -88,20 +94,27 @@ public class OpModeUtils {
         previousDistance = distanceSensor.getDistance(DistanceUnit.INCH);
 
         //SET DIRECTION
-        frontRight.setDirection(DcMotor.Direction.FORWARD);
-        backRight.setDirection(DcMotor.Direction.REVERSE);
-        frontLeft.setDirection(DcMotor.Direction.REVERSE);
-        backLeft.setDirection(DcMotor.Direction.FORWARD);
+        frontLeft.setDirection(DcMotor.Direction.FORWARD);
+        frontRight.setDirection(DcMotor.Direction.REVERSE);
+        backLeft.setDirection(DcMotor.Direction.REVERSE);
+        backRight.setDirection(DcMotor.Direction.FORWARD);
         intakeMotor.setDirection(DcMotor.Direction.REVERSE);
         pollenShooter.setDirection(DcMotor.Direction.FORWARD);
         //nectarShooter.setDirection(DcMotor.Direction.FORWARD);
 
         //SET MODE
-        frontLeft.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        backLeft.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        frontRight.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        backRight.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        intakeMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        frontLeft.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        frontRight.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        backLeft.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        backRight.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        intakeMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        pollenShooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        //nectarShooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        frontLeft.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        frontRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        backLeft.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        backRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        intakeMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         pollenShooter.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         //nectarShooter.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
@@ -192,6 +205,7 @@ public class OpModeUtils {
     public void aprilTagDrive(double forward, double strafe, double speed) {
         if (stopAll) {return;}
         if (Double.isNaN(imuTargetYaw)) {return;} //we have never seen an april tag
+        if (!recentDetection()) {return;} //didn't find the tag recently enough
 
         double rotate;
 
@@ -201,12 +215,13 @@ public class OpModeUtils {
             double pTerm = aprilTagError * APRIL_TAG_KP;
             double dTerm = ((aprilTagError - aprilTagLastError) / aprilTagTimer.seconds()) * APRIL_TAG_KD;
 
-            rotate = Range.clip(pTerm + dTerm, -0.2, 0.2);
+            rotate = Range.clip(pTerm + dTerm, -0.3, 0.3);
         }
 
         //all vals are negative because "forward" for the april tag is shooter side
-        standardDrive(-forward, -strafe, -rotate, 1);
+        standardDrive(-forward, -strafe, rotate, speed);
         aprilTagLastError = aprilTagError;
+        lastDetectionTimer.reset(); //needed so alignment doesn't become unavailable during alignment
     }
 
     public void resetAprilTagLoopTimer() {
@@ -217,6 +232,7 @@ public class OpModeUtils {
         //camera is opposite "forward" so yaw is 180 degrees of camera
         //that being said, we need to pretend like camera is forward for the sake of alignment
         double currentYaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES) - IMU_OFFSET;
+        aprilTagError = imuTargetYaw - currentYaw;
 
         if (validTargetFound()) {
             try {
@@ -225,9 +241,11 @@ public class OpModeUtils {
                 //I have no idea why this is a problem, but it is, so here we go!
                 imuTargetYaw = 0;
             }
-        }
 
-        aprilTagError = imuTargetYaw - currentYaw;
+            //tracks time since last detection
+            //used to judge if alignment will work or not
+            lastDetectionTimer.reset();
+        }
     }
 
     public void resetAprilTagLastError() {
@@ -259,9 +277,24 @@ public class OpModeUtils {
     }
 
     public boolean getIsAligned() {
-        return aprilTagError <= APRIL_TAG_TOLERANCE;
+        return Math.abs(aprilTagError) <= APRIL_TAG_TOLERANCE;
     }
 
+    public boolean recentDetection() {
+        return lastDetectionTimer.seconds() <= 5;
+    }
+
+    public double getLastAprilTagDetectionTime() {
+        return lastDetectionTimer.seconds();
+    }
+
+    public double getAprilTagError() {
+        return aprilTagError;
+    }
+
+    public double getImuTargetYaw() {
+        return imuTargetYaw;
+    }
 
 
     // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -281,7 +314,8 @@ public class OpModeUtils {
     public void emergencyEjectIntake(double time) {
         if (stopAll) {return;}
 
-        intakeMotor.setPower(-(0.5 + time));
+        //doncha just love magic numbers :)
+        intakeMotor.setPower(-(0.4 + time * 0.6));
     }
 
     public boolean getHasDetectedBallIntake() {
@@ -484,6 +518,10 @@ public class OpModeUtils {
         nectarPID.changeTargetSpeed(nectarPID.getTargetSpeed() + amount);
     }
 
+    public double getIntakePower() {
+        return intakeMotor.getPower();
+    }
+
     public float getCameraDecimation() {
         return webcam.getDecimation();
     }
@@ -499,6 +537,72 @@ public class OpModeUtils {
 
     public double getIMUYaw() {
         return imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+    }
+
+    //only used in auto
+    public double getDriveDistance() {
+        //returns distance, which is a positive value. currentPosition might be negative, thus Math.abs it
+        double rotations = Math.abs(getAverageDrivePosition()) / DRIVE_MOTOR_COUNTS_PER_REVOLUTION;
+        return rotations * DRIVE_WHEEL_CIRCUMFERENCE_INCHES; //distance
+    }
+
+    //only used in auto
+    public void resetDriveDistance() {
+        frontLeft.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        frontRight.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        backLeft.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        backRight.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        frontLeft.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        frontRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        backLeft.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        backRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+    }
+
+    public double[] getDriveMotorPower() {
+        double[] powers = new double[4];
+        powers[0] = frontLeft.getPower();
+        powers[1] = frontRight.getPower();
+        powers[2] = backLeft.getPower();
+        powers[3] = backRight.getPower();
+        return powers;
+    }
+
+    public double[] getDriveMotorRawPositions() {
+        double[] positions = new double[4];
+        positions[0] = frontLeft.getCurrentPosition();
+        positions[1] = frontRight.getCurrentPosition();
+        positions[2] = backLeft.getCurrentPosition();
+        positions[3] = backRight.getCurrentPosition();
+        return positions;
+    }
+
+    public double getAverageDrivePosition() {
+        double[] positions = getDriveMotorRawPositions();
+        double total = 0;
+        double denom = 0;
+        boolean anyNonZeros = false;
+
+        //if all are zero, return 0 not NaN
+        //would return NaN if this wasn't there because it excludes all zeros, thus denom would be 0
+        for (double pos : positions) {
+            anyNonZeros = pos != 0;
+            if (anyNonZeros) {
+                break;
+            }
+        }
+
+        if (anyNonZeros) {
+            for (double pos : positions) {
+                if (pos != 0) {
+                    total += pos;
+                    denom++;
+                }
+            }
+
+            return total / denom;
+        } else {
+            return 0;
+        }
     }
 
 }

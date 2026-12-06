@@ -42,11 +42,9 @@ public class SecondTipAuto extends GenericAuto {
         waitForTipDetection();
         firePollenVolley();
 
-        move(-1, 1.25);
+        move(1, 1.9);
         rotate(1, 90);
-        move(-1, 2.2);
-        //already oriented for field-centric
-        utils.stopMoving();
+        move(1, 4.2);
 
         // Finish --------------------------------------------------------------------------------------------------------------------------------
         telemetry.addData("Path Complete", "");

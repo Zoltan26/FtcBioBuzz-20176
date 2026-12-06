@@ -33,11 +33,31 @@ public class PathTesting extends GenericAuto {
 
     @Override
     public void runOpMode() {
-        //works!
         utils = new OpModeUtils(hardwareMap, AllianceColor.UNAFFILIATED);
         waitForStart();
+        //start testing stuff from here -------------------------------------------------------------------------------------------------------------------------------
 
-        firePollenVolley();
+        telemetry.addData("Start heading", utils.getIMUYaw());
+        telemetry.addData("Start distance", utils.getDriveDistance());
+
+        //should go forward 2 tiles, rotate 90, go forward 1.5 tiles, rotate back
+
+
+        //2 feet = 1 tile
+        move(1, 4);
+        telemetry.addData("Distance 1", utils.getDriveDistance());
+
+        rotate(-1, 90);
+        telemetry.addData("Heading 1", utils.getIMUYaw());
+
+        move(-1, 3);
+        telemetry.addData("Distance 2", utils.getDriveDistance());
+
+        rotate(1, 90);
+        telemetry.addData("Heading 2", utils.getIMUYaw());
+
+        telemetry.update();
+        sleep(1000);
     }
 
 }

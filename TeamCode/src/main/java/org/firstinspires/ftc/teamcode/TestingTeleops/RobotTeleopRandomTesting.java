@@ -4,14 +4,11 @@ import android.annotation.SuppressLint;
 
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.hardware.DistanceSensor;
 import com.qualcomm.robotcore.hardware.IMU;
-import com.qualcomm.robotcore.hardware.IrSeekerSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.MainTeleops.RobotTeleopMecanum_Iterative;
 import org.firstinspires.ftc.teamcode.utils.AllianceColor;
 import org.firstinspires.ftc.teamcode.utils.OpModeUtils;
@@ -47,86 +44,95 @@ public class RobotTeleopRandomTesting extends RobotTeleopMecanum_Iterative {
     @Override
     public void loop() {
 
-        //webcam stuff
-        utils.updateWebcam();
 
-        double forward = -gamepad1.left_stick_y;
-        double strafe = gamepad1.left_stick_x;
-        double rotate = gamepad1.right_stick_x;
+        if (gamepad1.right_trigger_pressed) {
+            utils.standardDrive(1, 0, 0, 0.25);
+            telemetry.addData("Dist", utils.getDriveDistance());
+            telemetry.addData("POS", utils.getAverageDrivePosition());
+            telemetry.update();
+        } else {
+            utils.resetDriveDistance();
+            //webcam stuff
+            utils.updateWebcam();
 
-        //camera is opposite "forward" so yaw is 180 degrees of camera
-        //that being said, we need to pretend like camera is forward for the sake of alignment
-        double currentYaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES) - IMU_OFFSET;
-        double error = imuTargetYaw - currentYaw;
+            double forward = -gamepad1.left_stick_y;
+            double strafe = gamepad1.left_stick_x;
+            double rotate = gamepad1.right_stick_x;
 
-        //if we find a tag, update IMU target, uses IMU to align
-        if (utils.validTargetFound()) {
-            //this may be wrong?
-            try {
-                //reminder that we are pretending forward is camera side even though it's not
-                //thus the signs of tag target and bearing are flipped
-                imuTargetYaw = currentYaw + APRIL_TAG_TARGET + utils.getValidTag().ftcPose.bearing;
-            } catch (NullPointerException e) {
-                //I have no idea why this is a problem, but it is, so here we go!
-                imuTargetYaw = 0;
+            //camera is opposite "forward" so yaw is 180 degrees of camera
+            //that being said, we need to pretend like camera is forward for the sake of alignment
+            double currentYaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES) - IMU_OFFSET;
+            double error = imuTargetYaw - currentYaw;
+
+            //if we find a tag, update IMU target, uses IMU to align
+            if (utils.validTargetFound()) {
+                //this may be wrong?
+                try {
+                    //reminder that we are pretending forward is camera side even though it's not
+                    //thus the signs of tag target and bearing are flipped
+                    imuTargetYaw = currentYaw + APRIL_TAG_TARGET + utils.getValidTag().ftcPose.bearing;
+                } catch (NullPointerException e) {
+                    //I have no idea why this is a problem, but it is, so here we go!
+                    imuTargetYaw = 0;
+                }
             }
-        }
 
-        if (gamepad1.dpadUpWasPressed()) {
-            utils.changeCameraDecimation(0.1f);
-        }
+            if (gamepad1.dpadUpWasPressed()) {
+                utils.changeCameraDecimation(0.1f);
+            }
 
-        if (gamepad1.dpadDownWasPressed()) {
-            utils.changeCameraDecimation(-0.1f);
-        }
+            if (gamepad1.dpadDownWasPressed()) {
+                utils.changeCameraDecimation(-0.1f);
+            }
 
-        if (gamepad1.a) {
-            if (!Double.isNaN(imuTargetYaw)) {
-                if (Math.abs(error) <= APRIL_TAG_TOLERANCE) {
-                    rotate = 0;
+            if (gamepad1.a) {
+                if (!Double.isNaN(imuTargetYaw)) {
+                    if (Math.abs(error) <= APRIL_TAG_TOLERANCE) {
+                        rotate = 0;
+                    } else {
+                        double pTerm = error * APRIL_TAG_KP;
+                        double dTerm = ((error - aprilTagLastError) / aprilTagTimer.seconds()) * APRIL_TAG_KD;
+
+                        rotate = Range.clip(pTerm + dTerm, -0.2, 0.2);
+                    }
+
+                    //all vals are negative because "forward" for the april tag is shooter side
+                    utils.standardDrive(-forward, -strafe, -rotate, 1);
+                    aprilTagLastError = error;
+                }
+            } else {
+                utils.standardDrive(forward, strafe, rotate, 1);
+                utils.resetAprilTagLastError();
+            }
+
+            utils.resetAprilTagLoopTimer();
+
+
+
+            //telem
+            if (utils.aprilTagFound()) {
+                if (utils.validTargetFound()) {
+                    telemetry.addLine("April Tag: VALID");
                 } else {
-                    double pTerm = error * APRIL_TAG_KP;
-                    double dTerm = ((error - aprilTagLastError) / aprilTagTimer.seconds()) * APRIL_TAG_KD;
-
-                    rotate = Range.clip(pTerm + dTerm, -0.2, 0.2);
+                    telemetry.addLine("April Tag: FOUND");
                 }
 
-                //all vals are negative because "forward" for the april tag is shooter side
-                utils.standardDrive(-forward, -strafe, -rotate, 1);
-                aprilTagLastError = error;
-            }
-        } else {
-            utils.standardDrive(forward, strafe, rotate, 1);
-            utils.resetAprilTagLastError();
-        }
-
-        utils.resetAprilTagLoopTimer();
-
-
-
-        //telem
-        if (utils.aprilTagFound()) {
-            if (utils.validTargetFound()) {
-                telemetry.addLine("April Tag: VALID");
+                try {
+                    telemetry.addData("AT Info", utils.getTargetedAprilTag().metadata.name);
+                } catch (NullPointerException e) {
+                    telemetry.addLine("AT Info: NPE CAUGHT");
+                }
             } else {
-                telemetry.addLine("April Tag: FOUND");
+                telemetry.addLine("April Tag: NONE");
+                telemetry.addLine("AT Info: NONE");
             }
 
-            try {
-                telemetry.addData("AT Info", utils.getTargetedAprilTag().metadata.name);
-            } catch (NullPointerException e) {
-                telemetry.addLine("AT Info: NPE CAUGHT");
-            }
-        } else {
-            telemetry.addLine("April Tag: NONE");
-            telemetry.addLine("AT Info: NONE");
+            telemetry.addData("Decimation", utils.getCameraDecimation());
+            telemetry.addData("Target Yaw", imuTargetYaw);
+            telemetry.addData("Current Yaw", currentYaw);
+            telemetry.addData("Error", error);
+            telemetry.update();
         }
-
-        telemetry.addData("Decimation", utils.getCameraDecimation());
-        telemetry.addData("Target Yaw", imuTargetYaw);
-        telemetry.addData("Current Yaw", currentYaw);
-        telemetry.addData("Error", error);
-        telemetry.update();
     }
 
 

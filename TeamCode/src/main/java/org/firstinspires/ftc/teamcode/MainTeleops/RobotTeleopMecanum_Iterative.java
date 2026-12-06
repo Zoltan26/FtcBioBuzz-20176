@@ -36,12 +36,14 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.teamcode.utils.AllianceColor;
+import org.firstinspires.ftc.teamcode.utils.AprilTagStatus;
 import org.firstinspires.ftc.teamcode.utils.OpModeUtils;
 import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
 
 import java.util.List;
+import java.util.Locale;
 
 //@TeleOp(name = "BioBuzz Main Teleop", group = "Normal")
 public class RobotTeleopMecanum_Iterative extends OpMode {
@@ -57,15 +59,13 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
     protected boolean isSafetyMode = false;
     protected boolean isFieldCentric = true;
     //protected boolean isNectarShooting = false;
-    protected double normalDriveSpeed = 1.0;
-    protected double precisionDriveSpeed = 0.15;
     protected boolean EMERGENCY = false;
     protected int ballsStored = 0;
     protected int endIntakeTimer = 0;
     protected boolean disableIntake = false;
     protected ElapsedTime emergencyTimer = new ElapsedTime();
-    protected boolean standardTelemetry = true;
     protected AllianceColor alliance = AllianceColor.UNAFFILIATED;
+    protected AprilTagStatus aprilTagStatus = AprilTagStatus.NONE;
 
     // Code to run ONCE when the driver hits INIT
     @Override
@@ -83,16 +83,13 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
     public void loop() {
         //update ONLY once per loop
         utils.updateWebcam();
+        updateAprilTagStatus();
 
         //MOVEMENT -------------------------------------------------------------------------------------------------------------
-        if (gamepad1.bWasPressed()) {
-            isPrecisionMode = !isPrecisionMode;
-        }
-
         double forward = -gamepad1.left_stick_y;
         double strafe = gamepad1.left_stick_x;
         double rotate = gamepad1.right_stick_x;
-        double speed = isSafetyMode ? 0 : isPrecisionMode ? precisionDriveSpeed : normalDriveSpeed;
+        double speed = 1 - (gamepad1.right_trigger * 0.85);
 
         if (gamepad1.xWasPressed()) {
             isFieldCentric = !isFieldCentric;
@@ -103,16 +100,18 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
         }
 
         utils.aprilTagUpdate(); //must happen even if not aligning
-        if (gamepad1.a) {
-            utils.aprilTagDrive(forward, strafe, speed);
-        } else {
-            if (isFieldCentric) {
-                utils.fieldCentricDrive(forward, strafe, rotate, speed);
+        if (!isSafetyMode) {
+            if (gamepad1.a && aprilTagAlignable()) {
+                utils.aprilTagDrive(forward, strafe, speed);
             } else {
-                utils.standardDrive(forward, strafe, rotate, speed);
-            }
+                if (isFieldCentric) {
+                    utils.fieldCentricDrive(forward, strafe, rotate, speed);
+                } else {
+                    utils.standardDrive(forward, strafe, rotate, speed);
+                }
 
-            utils.resetAprilTagLastError();
+                utils.resetAprilTagLastError();
+            }
         }
 
         utils.resetAprilTagLoopTimer();
@@ -123,29 +122,21 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
             ballsStored++;
             ballsStored = Range.clip(ballsStored, 0, 4);
             if (ballsStored == 4) {
-                endIntakeTimer = 38;
-                isIntaking = false;
-                EMERGENCY = false;
+                endIntakeTimer = 8;
                 disableIntake = true;
             }
         }
 
-
-        //when we intake the last ball, finish intaking it, reverse to clear over possessed, then stop it
-        if (endIntakeTimer >= 0) {
+        //when we intake the last ball, stop it immediately (after short delay to get ball over the ramp)
+        if (endIntakeTimer > 0) {
             endIntakeTimer--;
-            if (endIntakeTimer > 30) {
-                utils.intake();
-            } else if (endIntakeTimer > 20) {
-                utils.emergencyEjectIntake(1);
-            } else {
-                //prevent accidentally re-turning on the intake
-                utils.stopIntake();
-            }
-
-            if (endIntakeTimer <= 0) {
-                utils.stopIntake();
+            utils.intake(); //get the last ball fully in
+            if (endIntakeTimer == 0) { //when done
+                isIntaking = false;
                 disableIntake = false;
+                if (!EMERGENCY) {  //only stop it if not reversing
+                    utils.stopIntake();
+                }
             }
         }
 
@@ -169,12 +160,12 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
             }
 
             EMERGENCY = true;
-            utils.emergencyEjectIntake(emergencyTimer.seconds() / 2);
+            utils.emergencyEjectIntake(emergencyTimer.seconds());
         }
 
         //reset eject when y is released
-        if (EMERGENCY && !gamepad1.y) {
-            if (!isIntaking || disableIntake) {
+        if (EMERGENCY && !gamepad2.y) {
+            if (!isIntaking) {
                 utils.stopIntake();
             } else {
                 utils.intake();
@@ -253,10 +244,6 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
             utils.changeCameraDecimation(-0.1f);
         }
 
-        if (gamepad1.rightBumperWasPressed()) {
-            standardTelemetry = !standardTelemetry;
-        }
-
         if (gamepad1.dpadLeftWasPressed()) {
             ballsStored = Range.clip(ballsStored - 1, 0, 4);
             if (ballsStored == 3) {
@@ -275,11 +262,7 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
 
 
         //TELEMETRY ------------------------------------------------------------------------------------------------------------
-        if (standardTelemetry) {
-            standardTelemetry();
-        } else {
-            telemetryAprilTag();
-        }
+        standardTelemetry();
     }
 
     // Code to run ONCE after the driver hits STOP
@@ -290,76 +273,40 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
 
     @SuppressLint("DefaultLocale")
     public void standardTelemetry() {
-        telemetry.addLine("STANDARD TELEMETRY");
+        telemetry.addData("Current Yaw", utils.getIMUYaw());
+        telemetry.addData("Target Yaw", utils.getImuTargetYaw());
+        telemetry.addData("Error", utils.getAprilTagError());
+        telemetry.addLine();
 
-        //display AprilTag alignment status
-        try {
-            if (utils.aprilTagFound()) {
-                if (utils.validTargetFound()) {
-                    telemetry.addLine("April Tag: VALID, " + utils.getTargetedAprilTag().metadata.name);
-                } else {
-                    telemetry.addLine("April Tag: FOUND, " + utils.getTargetedAprilTag().metadata.name);
-                }
-            } else {
-                telemetry.addLine("April Tag: NONE");
-            }
-        } catch (NullPointerException e) {
-            telemetry.addLine("April Tag: NULL POINTER CAUGHT");
-        }
-
-        if (gamepad1.a) {
-            if (utils.getIsAligned()) {
-                telemetry.addLine("April Tag Tracking: ALIGNED");
-            } else {
-                telemetry.addLine("April Tag Tracking: ADJUSTING");
-            }
-        } else {
-            telemetry.addLine("April Tag Tracking: OFF");
-        }
-
-        //display variables and robot states
+        telemetry.addData("April Tag Status", aprilTagStatus);
+        telemetry.addData("Last Det Timer", utils.getLastAprilTagDetectionTime());
         telemetry.addLine();
         telemetry.addData("Field Centric", isFieldCentric ? "TRUE" : "FALSE");
-        telemetry.addData("Precision Mode", isPrecisionMode ? "TRUE" : "FALSE");
+        telemetry.addData("Precision Mode", gamepad1.right_trigger > 0.2 ? "TRUE" : "FALSE");
         telemetry.addData("Pollen Max Power", pollenMaxPower ? "TRUE" : "FALSE");
         telemetry.addData("Balls Stored", ballsStored);
         telemetry.addData("Camera Decimation", utils.getCameraDecimation());
         telemetry.addLine();
         telemetry.addData("Pollen Trg/Cur", String.format("%.0f - %.0f", utils.getPollenTargetSpeed(), utils.getPollenSpeed()));
-        telemetry.addData("Pollen Power", utils.getPollenPower());
         telemetry.addData("Pollen Stable/Time", String.format("%b - %.2f", utils.getPollenPIDStable(), utils.getPollenStableDuration()));
+        telemetry.addData("Pollen Power", utils.getPollenPower());
         telemetry.update();
     }
 
-    @SuppressLint("DefaultLocale")
-    private void telemetryAprilTag() {
-        telemetry.addLine("APRIL TAG TELEMETRY");
+    public void updateAprilTagStatus() {
+        if (utils.getIsAligned()) {
+            aprilTagStatus = AprilTagStatus.ALIGNED;
+        } else if (utils.validTargetFound()) {
+            aprilTagStatus = AprilTagStatus.TARGETABLE;
+        } else if (utils.recentDetection()){
+            aprilTagStatus = AprilTagStatus.AVAILABLE;
+        } else {
+            aprilTagStatus = AprilTagStatus.NONE;
+        }
+    }
 
-        List<AprilTagDetection> currentDetections = utils.getAllAprilTagDetections();
-        telemetry.addData("# AprilTags Detected", currentDetections.size());
+    public boolean aprilTagAlignable() {
+        return aprilTagStatus == AprilTagStatus.AVAILABLE || aprilTagStatus == AprilTagStatus.TARGETABLE;
+    }
 
-        // Step through the list of detections and display info for each one.
-        for (AprilTagDetection detection : currentDetections) {
-            if (detection instanceof AprilTagSingleDetection) {
-                AprilTagSingleDetection singleDet = (AprilTagSingleDetection) detection;
-
-                if (singleDet.metadata != null) {
-                    telemetry.addLine(String.format("\n==== (ID %d) %s", singleDet.id, singleDet.metadata.name));
-                    telemetry.addLine(String.format("XYZ %6.1f %6.1f %6.1f  (inch)", detection.ftcPose.x, detection.ftcPose.y, detection.ftcPose.z));
-                    telemetry.addLine(String.format("PRY %6.1f %6.1f %6.1f  (deg)", detection.ftcPose.pitch, detection.ftcPose.roll, detection.ftcPose.yaw));
-                    telemetry.addLine(String.format("RBE %6.1f %6.1f %6.1f  (inch, deg, deg)", detection.ftcPose.range, detection.ftcPose.bearing, detection.ftcPose.elevation));
-                } else {
-                    telemetry.addLine(String.format("\n==== (ID %d) Unknown", singleDet.id));
-                    telemetry.addLine(String.format("Center %6.0f %6.0f   (pixels)", singleDet.center.x, singleDet.center.y));
-                }
-            } else {
-                AprilTagClusterDetection clusterDet = (AprilTagClusterDetection) detection;
-                telemetry.addLine(String.format("\n==== Tag Cluster (%s)", clusterDet.metadata.name));
-                telemetry.addLine(String.format("Percent tags found: %d", clusterDet.percentClusterFound));
-                telemetry.addLine(String.format("XYZ %6.1f %6.1f %6.1f  (inch)", detection.ftcPose.x, detection.ftcPose.y, detection.ftcPose.z));
-                telemetry.addLine(String.format("PRY %6.1f %6.1f %6.1f  (deg)", detection.ftcPose.pitch, detection.ftcPose.roll, detection.ftcPose.yaw));
-                telemetry.addLine(String.format("RBE %6.1f %6.1f %6.1f  (inch, deg, deg)", detection.ftcPose.range, detection.ftcPose.bearing, detection.ftcPose.elevation));
-            } //end if statement
-        } //end for loop
-    } //end method
-} //end class
+}

@@ -15,7 +15,7 @@ public class PIDController {
     private static final double KP_DEFAULT = 0.00372; //00012
     private static final double KF_DEFAULT = 0.00054; //00056
     private static final double KS_DEFAULT = 0.102;
-    private static final double KV_DEFAULT = 0.01;
+    private static final double KV_DEFAULT = 0.008;
 
     private double Kp = KP_DEFAULT;  //how fast/slow the system moves towards 0 error
     private double Kf = KF_DEFAULT;  //estimates based on speed, predicts (more or less accurately) power requirement
@@ -34,7 +34,7 @@ public class PIDController {
 
     private int stableFails = 0;
     private double stableDuration = 0;
-    private ElapsedTime errorSpikeCheckTimer = new ElapsedTime();
+    private boolean wasSpike = false;
 
     public PIDController(DcMotor motor, HardwareMap hardwareMap, double targetSpeed) {
         this((DcMotorEx) motor, hardwareMap, targetSpeed);
@@ -172,16 +172,26 @@ public class PIDController {
 
     public boolean errorSpike() {
         //if error is significantly larger than standard deviation, that's a spike
-        boolean returnValue;
+        boolean isSpiking;
 
-        if (isStable() && errorSpikeCheckTimer.milliseconds() > 50) {
-            returnValue = Math.abs(error) >= 150;
+        if (isStable()) {
+            isSpiking = Math.abs(error) >= 150;
         } else {
-            returnValue = false; //not a spike if not stable
+            isSpiking = false; //not a spike if not stable
         }
 
-        errorSpikeCheckTimer.reset();
-        return returnValue;
+        if (isSpiking && !wasSpike) {
+            //only return true if not previously returning spike
+            wasSpike = true;
+            return true;
+        } else if (!isSpiking) {
+            //reset if not spiking
+            wasSpike = false;
+            return false;
+        } else {
+            //isSpiking but wasSpiking, so don't return true again for the same spike
+            return false;
+        }
     }
 
 }

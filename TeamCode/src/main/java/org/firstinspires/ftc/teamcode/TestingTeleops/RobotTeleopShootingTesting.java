@@ -48,11 +48,13 @@ public class RobotTeleopShootingTesting extends OpMode {
             utils.endPollenShooting();
         }
 
+        /* shouldnt be needed
         if ((gamepad1.left_trigger_pressed || gamepad1.right_trigger_pressed) && isPollenShooting) {
             utils.releasePollenFlowToShooter();
         } else {
             utils.blockPollenFlowToShooter();
         }
+         */
 
         if (gamepad1.yWasPressed()) {
             volleys++;
