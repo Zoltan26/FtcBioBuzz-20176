@@ -47,13 +47,13 @@ public class PathTesting extends GenericAuto {
         move(1, 4);
         telemetry.addData("Distance 1", utils.getDriveDistance());
 
-        rotate(-1, 90);
+        rotate(-90);
         telemetry.addData("Heading 1", utils.getIMUYaw());
 
         move(-1, 3);
         telemetry.addData("Distance 2", utils.getDriveDistance());
 
-        rotate(1, 90);
+        rotate(90);
         telemetry.addData("Heading 2", utils.getIMUYaw());
 
         telemetry.update();

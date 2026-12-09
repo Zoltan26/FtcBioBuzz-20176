@@ -45,9 +45,9 @@ public class SecondTipAuto extends GenericAuto {
             firePollenVolley();
         }
 
-        move(1, 1.9);
-        rotate(1, 90);
-        move(1, 4.2);
+        move(1, 0.95);
+        rotate(90);
+        move(1, 2.1);
 
         // Finish --------------------------------------------------------------------------------------------------------------------------------
         telemetry.addData("Path Complete", "");

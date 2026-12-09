@@ -19,28 +19,29 @@ public class GenericAuto extends LinearOpMode {
         //this is not meant to be run
     }
 
-    public void move(int direction, double distanceFeet) {
+    public void move(int direction, double tiles) {
         direction = getDirection(direction);
         utils.resetDriveDistance();
-        double targetDistance = distanceFeet * 12 * direction; //get to inches, and sign
+        double targetDistance = ((tiles * 2) * 12) * direction; //get to feet, then inches, then factor in direction
 
         //sign of drive distance is expected to be flipped, as in "backwards" is positive distance, and "forwards" is negative
-        while (targetDistance - utils.getDriveDistance() > 1) {
-            utils.standardDrive(direction, 0, 0, 0.6);
+        //if target is negative, then drive distance should be positive. thus (tar + dis = 0) ideally
+        while (targetDistance + utils.getDriveDistance() > 1) { //one inch of tolerance
+            utils.standardDrive(-direction, 0, 0, 0.6); //direction is flipped
         }
 
-        utils.standardDrive(-direction, 0, 0, 0.6);
-        sleep(100);
+        utils.standardDrive(direction, 0, 0, 0.6);
+        sleep(100); //quick reverse to reduce slipping/sliding forward
 
         endMovement();
     }
 
-    public void rotate(int direction, int degrees) {
-        direction = getDirection(direction);
+    public void rotate(int targetDegrees) {
+        targetDegrees = -targetDegrees; //positive should be to the right (clockwise), but for an IMU it's left
+        double direction = getDirection(targetDegrees);
         utils.resetImuYaw();
-        double targetYaw = direction * degrees;
 
-        while (Math.abs(targetYaw - utils.getIMUYaw()) > 0.5) {
+        while (targetDegrees - utils.getIMUYaw() > 1) { //one degree tolerance
             utils.standardDrive(0, 0, direction, 0.6);
         }
 

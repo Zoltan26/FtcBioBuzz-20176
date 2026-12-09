@@ -1,3 +1,15 @@
+# VERSION 1.7.2 (12/08/2026)
+    -Theoretically fixed Auto movement and rotation, but not tested (meaning it won't work)
+    -Changed movement in Auto to use units of tiles instead of feet (for simplicity)
+    -Rotate in Auto now merges direction with degrees ("-90" instead of "-1, 90")
+    -Adjusted Auto pathing accordingly (will be correct provided these methods work correctly)
+    -Verified and modifed OpModeUtils such that drive distance returns correct values (provided everything works mechanically)
+    -Lots of "provided everything works mechanically" huh? This is annoying
+    -Also wow, I am really taking to heart the idea of making many smaller updates huh?
+    -Not gonna add a Currently Problematic, it's all the same
+        -Unless the code updates fixed them, but I have no way of knowing that at this time
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
 # VERSION 1.7.1 (12/08/2026)
     -SecondTipAuto will now bail and go park if it doesn't detect an AprilTag in 25 seconds
     -Auto pathing slightly fixed, but large part of errors were probably mechanical not code

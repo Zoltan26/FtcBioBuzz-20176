@@ -547,8 +547,8 @@ public class OpModeUtils {
 
     //only used in auto
     public double getDriveDistance() {
-        //returns distance, which is a positive value. currentPosition might be negative, thus Math.abs it
-        double rotations = Math.abs(getAverageDrivePosition()) / DRIVE_MOTOR_COUNTS_PER_REVOLUTION;
+        //returns driven distance, including direction (sign, positive = forward, negative = backward)
+        double rotations = getAverageDrivePosition() / DRIVE_MOTOR_COUNTS_PER_REVOLUTION;
         return rotations * DRIVE_WHEEL_CIRCUMFERENCE_INCHES; //distance
     }
 
@@ -585,30 +585,19 @@ public class OpModeUtils {
     public double getAverageDrivePosition() {
         double[] positions = getDriveMotorRawPositions();
         double total = 0;
-        double denom = 0;
-        boolean anyNonZeros = false;
+        double denominator = 4;
 
-        //if all are zero, return 0 not NaN
-        //would return NaN if this wasn't there because it excludes all zeros, thus denom would be 0
-        for (double pos : positions) {
-            anyNonZeros = pos != 0;
-            if (anyNonZeros) {
-                break;
-            }
-        }
-
-        if (anyNonZeros) {
+        try {
+            total = positions[0] + positions[1] + positions[2] + positions[3];
+        } catch (IndexOutOfBoundsException e) { //can never be too cautious...
+            denominator = 0;
             for (double pos : positions) {
-                if (pos != 0) {
-                    total += pos;
-                    denom++;
-                }
+                total += pos;
+                denominator++;
             }
-
-            return total / denom;
-        } else {
-            return 0;
         }
+
+        return total / denominator;
     }
 
 }
