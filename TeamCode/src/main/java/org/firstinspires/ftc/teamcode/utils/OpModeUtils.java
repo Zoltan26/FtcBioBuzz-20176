@@ -307,6 +307,12 @@ public class OpModeUtils {
         intakeMotor.setPower(0.4);
     }
 
+    public void maxPowerIntake() {
+        if (stopAll) {return;}
+
+        intakeMotor.setPower(1);
+    }
+
     public void stopIntake() {
         intakeMotor.setPower(0);
     }

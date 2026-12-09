@@ -40,7 +40,10 @@ public class SecondTipAuto extends GenericAuto {
 
         // Step through each leg of the path -----------------------------------------------------------------------------------------------------
         waitForTipDetection();
-        firePollenVolley();
+
+        if (!tipDetFailed) {
+            firePollenVolley();
+        }
 
         move(1, 1.9);
         rotate(1, 90);

@@ -140,8 +140,8 @@ public class PIDController {
 
     public void maxPowerMode() {
         this.Kp = 0;
-        this.Ks = 0;
-        this.Kf = 1;
+        this.Ks = 1;
+        this.Kf = 0;
         this.Kv = 0;
     }
 

@@ -11,6 +11,8 @@ public class GenericAuto extends LinearOpMode {
     protected OpModeUtils utils;
     protected AllianceColor alliance = AllianceColor.UNAFFILIATED;
 
+    protected boolean tipDetFailed = false;
+
     @Override
     public void runOpMode() {
         //does nothing, this is to add useful methods all Autos can use
@@ -23,9 +25,12 @@ public class GenericAuto extends LinearOpMode {
         double targetDistance = distanceFeet * 12 * direction; //get to inches, and sign
 
         //sign of drive distance is expected to be flipped, as in "backwards" is positive distance, and "forwards" is negative
-        while (targetDistance - utils.getDriveDistance() > 0.25) {
-            utils.standardDrive(-direction, 0, 0, 0.3);
+        while (targetDistance - utils.getDriveDistance() > 1) {
+            utils.standardDrive(direction, 0, 0, 0.6);
         }
+
+        utils.standardDrive(-direction, 0, 0, 0.6);
+        sleep(100);
 
         endMovement();
     }
@@ -33,10 +38,10 @@ public class GenericAuto extends LinearOpMode {
     public void rotate(int direction, int degrees) {
         direction = getDirection(direction);
         utils.resetImuYaw();
-        double targetYaw = -direction * degrees;
+        double targetYaw = direction * degrees;
 
         while (Math.abs(targetYaw - utils.getIMUYaw()) > 0.5) {
-            utils.standardDrive(0, 0, direction, 0.3);
+            utils.standardDrive(0, 0, direction, 0.6);
         }
 
         endMovement();
@@ -54,8 +59,16 @@ public class GenericAuto extends LinearOpMode {
     }
 
     public void waitForTipDetection() {
+        ElapsedTime timer = new ElapsedTime();
+        tipDetFailed = false;
+
         while (!utils.validTargetFound()) {
             utils.updateWebcam();
+            if (timer.seconds() > 25) {
+                //tip not happening, go park
+                tipDetFailed = true;
+                break;
+            }
         }
     }
 

@@ -1,3 +1,18 @@
+# VERSION 1.7.1 (12/08/2026)
+    -SecondTipAuto will now bail and go park if it doesn't detect an AprilTag in 25 seconds
+    -Auto pathing slightly fixed, but large part of errors were probably mechanical not code
+    -Slightly changed controls
+    -Added max power intake, for if ever we feel the need
+    -If ejecting, and the distance sensor is tripped, it will now remove 1 from ball count instead of adding
+        -Fixing some errors that occasionally happen with intake stopping when trying to eject
+    -I've decided I should probably do multiple smaller updates instead of a few large ones
+
+    -Currently problematic:
+        -AprilTag alignment
+        -Auto movement needs testing and fixing (maybe, to be seen from testing)
+        -Driving (definitely mechanical, hard to tell if ONLY mechanical)
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
 # VERSION 1.7.0 (12/06/2026)
     -Fixed an oversight in auto
     -Fixed error spiking returning true several times per spike

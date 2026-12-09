@@ -42,9 +42,9 @@ public class FirstTipAuto extends GenericAuto {
 
         move(1, 2);
         rotate(-1, 90);
-        move(1, 2.2);
+        move(1, 2);
         rotate(1, 90);
-        move(1, 8.2);
+        move(1, 7);
         rotate(1, 90); //orients for field-centric
         move(-1, 1.8); //back into park
 

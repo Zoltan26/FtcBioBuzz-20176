@@ -38,12 +38,6 @@ import com.qualcomm.robotcore.util.Range;
 import org.firstinspires.ftc.teamcode.utils.AllianceColor;
 import org.firstinspires.ftc.teamcode.utils.AprilTagStatus;
 import org.firstinspires.ftc.teamcode.utils.OpModeUtils;
-import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
-import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
-import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
-
-import java.util.List;
-import java.util.Locale;
 
 //@TeleOp(name = "BioBuzz Main Teleop", group = "Normal")
 public class RobotTeleopMecanum_Iterative extends OpMode {
@@ -52,14 +46,13 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
     protected OpModeUtils utils; //motors and servos created in here
 
     /* Declare OpMode variables */
-    protected boolean isPrecisionMode = false;
     protected boolean isIntaking = false;
     protected boolean isPollenShooting = false;
     protected boolean pollenMaxPower = false;
     protected boolean isSafetyMode = false;
     protected boolean isFieldCentric = true;
     //protected boolean isNectarShooting = false;
-    protected boolean EMERGENCY = false;
+    protected boolean isEjectingIntake = false;
     protected int ballsStored = 0;
     protected int endIntakeTimer = 0;
     protected boolean disableIntake = false;
@@ -119,11 +112,15 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
 
         //INTAKE ---------------------------------------------------------------------------------------------------------------
         if (utils.getHasDetectedBallIntake()) {
-            ballsStored++;
-            ballsStored = Range.clip(ballsStored, 0, 4);
-            if (ballsStored == 4) {
-                endIntakeTimer = 8;
-                disableIntake = true;
+            if (isEjectingIntake) {
+                ballsStored--;
+            } else {
+                ballsStored++;
+                ballsStored = Range.clip(ballsStored, 0, 4);
+                if (ballsStored == 4) {
+                    endIntakeTimer = 8;
+                    disableIntake = true;
+                }
             }
         }
 
@@ -134,7 +131,7 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
             if (endIntakeTimer == 0) { //when done
                 isIntaking = false;
                 disableIntake = false;
-                if (!EMERGENCY) {  //only stop it if not reversing
+                if (!isEjectingIntake) {  //only stop it if not reversing
                     utils.stopIntake();
                 }
             }
@@ -149,29 +146,33 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
         }
 
         //intake
-        if (isIntaking && !EMERGENCY && !disableIntake) {
-            utils.intake();
+        if (isIntaking && !isEjectingIntake && !disableIntake) {
+            if (gamepad2.a) {
+                utils.maxPowerIntake();
+            } else {
+                utils.intake();
+            }
         }
 
         //if y is being held, eject
         if (gamepad2.y && !disableIntake) {
-            if (!EMERGENCY) {
+            if (!isEjectingIntake) {
                 emergencyTimer.reset();
             }
 
-            EMERGENCY = true;
+            isEjectingIntake = true;
             utils.emergencyEjectIntake(emergencyTimer.seconds());
         }
 
         //reset eject when y is released
-        if (EMERGENCY && !gamepad2.y) {
+        if (isEjectingIntake && !gamepad2.y) {
             if (!isIntaking) {
                 utils.stopIntake();
             } else {
                 utils.intake();
             }
 
-            EMERGENCY = false;
+            isEjectingIntake = false;
         }
 
 
@@ -192,7 +193,7 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
             utils.endPollenShooting();
         }
 
-        if (gamepad2.aWasPressed()) {
+        if (gamepad2.rightTriggerWasPressed()) {
             pollenMaxPower = !pollenMaxPower;
             utils.pollenMaxPowerMode(pollenMaxPower);
         }
@@ -256,7 +257,7 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
             ballsStored = Range.clip(ballsStored + 1, 0, 4);
             if (ballsStored == 4) {
                 isIntaking = false;
-                EMERGENCY = false;
+                isEjectingIntake = false;
             }
         }
 
@@ -273,11 +274,6 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
 
     @SuppressLint("DefaultLocale")
     public void standardTelemetry() {
-        telemetry.addData("Current Yaw", utils.getIMUYaw());
-        telemetry.addData("Target Yaw", utils.getImuTargetYaw());
-        telemetry.addData("Error", utils.getAprilTagError());
-        telemetry.addLine();
-
         telemetry.addData("April Tag Status", aprilTagStatus);
         telemetry.addData("Last Det Timer", utils.getLastAprilTagDetectionTime());
         telemetry.addLine();
