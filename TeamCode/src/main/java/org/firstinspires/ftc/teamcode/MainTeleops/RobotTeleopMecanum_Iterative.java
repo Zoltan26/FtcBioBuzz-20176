@@ -50,7 +50,7 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
     protected boolean isPollenShooting = false;
     protected boolean pollenMaxPower = false;
     protected boolean isSafetyMode = false;
-    protected boolean isFieldCentric = true;
+    protected boolean isFieldCentric = false;
     //protected boolean isNectarShooting = false;
     protected boolean isEjectingIntake = false;
     protected int ballsStored = 0;
@@ -112,14 +112,17 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
 
         //INTAKE ---------------------------------------------------------------------------------------------------------------
         if (utils.getHasDetectedBallIntake()) {
-            if (isEjectingIntake) {
-                ballsStored--;
-            } else {
-                ballsStored++;
-                ballsStored = Range.clip(ballsStored, 0, 4);
-                if (ballsStored == 4) {
-                    endIntakeTimer = 8;
-                    disableIntake = true;
+            //if balls stored is 4 then don't auto stop it because something went wrong which means balls isn't actually 4
+            if (ballsStored != 4) {
+                if (isEjectingIntake) {
+                    ballsStored--;
+                } else {
+                    ballsStored++;
+                    ballsStored = Range.clip(ballsStored, 0, 4);
+                    if (ballsStored == 4) {
+                        endIntakeTimer = 8;
+                        disableIntake = true;
+                    }
                 }
             }
         }
@@ -152,6 +155,11 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
             } else {
                 utils.intake();
             }
+        }
+
+        //max power even if normal is off
+        if (gamepad2.a && !disableIntake) {
+            utils.maxPowerIntake();
         }
 
         //if y is being held, eject

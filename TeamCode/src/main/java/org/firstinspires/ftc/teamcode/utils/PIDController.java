@@ -3,7 +3,6 @@ package org.firstinspires.ftc.teamcode.utils;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-import com.qualcomm.robotcore.util.ElapsedTime;
 
 public class PIDController {
 
@@ -170,7 +169,7 @@ public class PIDController {
         }
     }
 
-    public boolean errorSpike() {
+    public boolean getErrorSpike() {
         //if error is significantly larger than standard deviation, that's a spike
         boolean isSpiking;
 

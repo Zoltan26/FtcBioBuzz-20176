@@ -48,7 +48,7 @@ public class OpModeUtils {
     protected final double NECTAR_RELEASE_POSITION = 0.15; //make sure this is right
     protected final double NECTAR_STOPPER_POSITION = 0.375; //make sure this is right
     protected final double IMU_OFFSET = 5;
-    protected final double DRIVE_MOTOR_COUNTS_PER_REVOLUTION = 720; //normally 1440, but 2:1 gear ratio
+    protected final double DRIVE_MOTOR_COUNTS_PER_REVOLUTION = 480; //normally 1440, but 3:1 gear ratio
     protected final double DRIVE_WHEEL_DIAMETER_INCHES = 4;
     protected final double DRIVE_WHEEL_CIRCUMFERENCE_INCHES = DRIVE_WHEEL_DIAMETER_INCHES * Math.PI;
 
@@ -94,10 +94,10 @@ public class OpModeUtils {
         previousDistance = distanceSensor.getDistance(DistanceUnit.INCH);
 
         //SET DIRECTION
-        frontLeft.setDirection(DcMotor.Direction.FORWARD);
-        frontRight.setDirection(DcMotor.Direction.REVERSE);
-        backLeft.setDirection(DcMotor.Direction.REVERSE);
-        backRight.setDirection(DcMotor.Direction.FORWARD);
+        frontLeft.setDirection(DcMotor.Direction.REVERSE);
+        frontRight.setDirection(DcMotor.Direction.FORWARD);
+        backLeft.setDirection(DcMotor.Direction.FORWARD);
+        backRight.setDirection(DcMotor.Direction.REVERSE);
         intakeMotor.setDirection(DcMotor.Direction.REVERSE);
         pollenShooter.setDirection(DcMotor.Direction.FORWARD);
         //nectarShooter.setDirection(DcMotor.Direction.FORWARD);
@@ -252,24 +252,12 @@ public class OpModeUtils {
         aprilTagLastError = 0;
     }
 
-    public AprilTagClusterDetection getTargetedAprilTag() {
-        return webcam.getFirstValidTag();
-    }
-
-    public boolean aprilTagFound() {
-        return webcam.aprilTagFound();
-    }
-
     public boolean validTargetFound() {
         return webcam.validAprilTagFound();
     }
 
     public AprilTagClusterDetection getValidTag() {
         return webcam.getFirstValidTag();
-    }
-
-    public ArrayList<AprilTagDetection> getAllAprilTagDetections() {
-        return webcam.getDetections();
     }
 
     public void updateWebcam() {
@@ -287,15 +275,6 @@ public class OpModeUtils {
     public double getLastAprilTagDetectionTime() {
         return lastDetectionTimer.seconds();
     }
-
-    public double getAprilTagError() {
-        return aprilTagError;
-    }
-
-    public double getImuTargetYaw() {
-        return imuTargetYaw;
-    }
-
 
     // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
     // INTAKE --------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -326,12 +305,12 @@ public class OpModeUtils {
 
     public boolean getHasDetectedBallIntake() {
         double distance = distanceSensor.getDistance(DistanceUnit.INCH);
-        double delta = Math.abs(distance - previousDistance);
+        double delta = distance - previousDistance;
         previousDistance = distance;
 
-        if (delta > 1 && !distanceSensorTriggered) {
+        if (Math.abs(delta) > 1 && !distanceSensorTriggered) {
             distanceSensorTriggered = true;
-            distanceSensorCooldown = 11; //10 cycles (~0.333 sec), 1 will be removed this method call
+            distanceSensorCooldown = 11;
         }
 
         if (distanceSensorTriggered) {
@@ -359,7 +338,10 @@ public class OpModeUtils {
 
         pollenPID.loop();
 
-        if (pollenPID.isStable()) {
+        //block immediately after every shot to make sure the next is better
+        if (pollenPID.getErrorSpike()) {
+            blockPollenFlowToShooter();
+        } else if (pollenPID.isStable() && getPollenStableDuration() > 0.2) {
             releasePollenFlowToShooter();
         } else {
             blockPollenFlowToShooter();
@@ -477,7 +459,7 @@ public class OpModeUtils {
     }
 
     public boolean getPollenPIDErrorSpiked() {
-        return pollenPID.errorSpike();
+        return pollenPID.getErrorSpike();
     }
 
     /* don't need now, can cause errors if called
@@ -547,9 +529,7 @@ public class OpModeUtils {
 
     //only used in auto
     public double getDriveDistance() {
-        //returns driven distance, including direction (sign, positive = forward, negative = backward)
-        double rotations = getAverageDrivePosition() / DRIVE_MOTOR_COUNTS_PER_REVOLUTION;
-        return rotations * DRIVE_WHEEL_CIRCUMFERENCE_INCHES; //distance
+        return getAverageDriveMotorRotations() * DRIVE_WHEEL_CIRCUMFERENCE_INCHES; //distance = rotations * circumference
     }
 
     //only used in auto
@@ -582,17 +562,33 @@ public class OpModeUtils {
         return positions;
     }
 
-    public double getAverageDrivePosition() {
+    public double[] getDriveMotorRotations() {
         double[] positions = getDriveMotorRawPositions();
+        positions[0] /= DRIVE_MOTOR_COUNTS_PER_REVOLUTION;
+        positions[1] /= DRIVE_MOTOR_COUNTS_PER_REVOLUTION;
+        positions[2] /= DRIVE_MOTOR_COUNTS_PER_REVOLUTION;
+        positions[3] /= DRIVE_MOTOR_COUNTS_PER_REVOLUTION;
+        return positions;
+    }
+
+    public double getAverageDrivePosition() {
+        return getAverageOfSet(getDriveMotorRawPositions());
+    }
+
+    public double getAverageDriveMotorRotations() {
+        return getAverageOfSet(getDriveMotorRotations());
+    }
+
+    private double getAverageOfSet(double[] set) {
         double total = 0;
-        double denominator = 4;
+        double denominator = set.length;
 
         try {
-            total = positions[0] + positions[1] + positions[2] + positions[3];
+            total = set[0] + set[1] + set[2] + set[3];
         } catch (IndexOutOfBoundsException e) { //can never be too cautious...
             denominator = 0;
-            for (double pos : positions) {
-                total += pos;
+            for (double element : set) {
+                total += element;
                 denominator++;
             }
         }

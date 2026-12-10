@@ -44,9 +44,9 @@ public class FirstTipAuto extends GenericAuto {
         rotate(-90);
         move(1, 1);
         rotate(90);
-        move(1, 3.5);
-        rotate(90); //orients for field-centric
-        move(-1, 0.75); //back into park
+        move(1, 3.25);
+        rotate(-90); //orients for field-centric
+        move(-1, 0.5); //back into park
 
         // Finish --------------------------------------------------------------------------------------------------------------------------------
         telemetry.addData("Path Complete", "");

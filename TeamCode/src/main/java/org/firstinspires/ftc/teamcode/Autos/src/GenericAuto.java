@@ -41,8 +41,8 @@ public class GenericAuto extends LinearOpMode {
         double direction = getDirection(targetDegrees);
         utils.resetImuYaw();
 
-        while (targetDegrees - utils.getIMUYaw() > 1) { //one degree tolerance
-            utils.standardDrive(0, 0, direction, 0.6);
+        while (Math.abs(targetDegrees - utils.getIMUYaw()) > 1) { //one degree tolerance
+            utils.standardDrive(0, 0, -direction, 0.45);
         }
 
         endMovement();
@@ -76,7 +76,7 @@ public class GenericAuto extends LinearOpMode {
     public void firePollenVolley() {
         ElapsedTime timer = new ElapsedTime();
 
-        while (timer.seconds() < 4) {
+        while (timer.seconds() < 5) {
             utils.shootPollen();
         }
 

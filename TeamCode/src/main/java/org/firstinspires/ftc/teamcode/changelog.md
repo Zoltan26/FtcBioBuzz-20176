@@ -1,3 +1,16 @@
+# VERSION 1.7.3 (12/10/2026)
+    -For some reason the drive wheel were going backwards????? I have no idea, but its fixed :)
+    -Fixed movement and rotation in Auto
+    -Counts per revolution was wrong because gear ratio was wrong. Now fixed, goes correct distance
+    -Field centric drive no longer defaults to on
+    -Ensured Auto pathing would work provided move and rotate methods go the correct distance/degrees
+    -Fixed changelog spacing. Wow, I really suck at getting it right the first time!
+    -Servo raises between every shot, slowing our throughput but increasing consistency. A worthy sacrifice
+    -Max power intake can now be used even if normal intaking is turned off
+    -If balls stored is 4, and we press intake again, it will not stop intaking
+        -This is because something clearly went wrong for us to be intaking again, thus don't get in the way of that
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
 # VERSION 1.7.2 (12/08/2026)
     -Theoretically fixed Auto movement and rotation, but not tested (meaning it won't work)
     -Changed movement in Auto to use units of tiles instead of feet (for simplicity)
@@ -93,7 +106,6 @@
         -Sweep isn't working the most consistently it seems, might need to be fixed on the field
     -April tag detection and alignment fixed, however VisionPortal sucks, and thus it can't find AprilTags often, so its not even that useful
 
-
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 # VERSION 1.4.1 (11/21/2026)
     -FOLLOW UP PATCH TO PREVIOUS (this may be akin in size an update, but is 1.4.1 because its a follow-up)
@@ -112,7 +124,6 @@
     -Added code to deal with flower arm (which is now a motor and not a series of servos)
         -Was later removed due to flower arm not working correctly
 
-
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 # VERSION 1.4.0 (11/19/2026)
     -Some slight fixes to Autos (having tested on a carpet means everything is overshooting now!)
@@ -127,14 +138,12 @@
         -The camera being upside-down means roll must be greater than 90 for the tag to be "face-up"
     -INCOMPLETE UPDATE, WILL PROVIDE A FOLLOW UP PUSH SHORTLY (HOPEFULLY LATER TODAY)
 
-
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 # VERSION 1.3.0 (11/15/2026):
     -Fixed PID tuning OpModes to further improve ease of tuning
     -Fixed PIDController class to remove outdated and unneeded code
         -This required an update to OpModeUtils and other OpMode classes
     -Tuned PID (mostly). Might need another tuning later when flywheel is fixed
-
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 # VERSION 1.2.0 (11/14/2026):
@@ -158,11 +167,9 @@
     -Fixed a slight mistake that Precision mode did nothing because it was actually checking isPollenShooting (whoops lol)
     -Refactored some AprilTag detection stuff for code cleanliness's sake
 
-
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 # VERSION 1.1.1 (11/12/2026):
     -Fixed changelog for version 1.1.0 to more accurately represent what changed
-
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 # VERSION 1.1.0 (11/12/2026):
@@ -171,7 +178,6 @@
     -Moved valid tag detection to AprilTagWebcam and refactored code accordingly
     -Added Max Power Mode to shooting so we can shoot balls even if flywheel is worn down (plastic buildup from poor-quality balls)
     -Added a changelog so I don't have to write the changes in the commit message (also to keep track of my changes)
-
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 # VERSION 1.0.0 (11/09/2026) - INITIAL COMMIT:
