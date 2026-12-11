@@ -157,11 +157,6 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
             }
         }
 
-        //max power even if normal is off
-        if (gamepad2.a && !disableIntake) {
-            utils.maxPowerIntake();
-        }
-
         //if y is being held, eject
         if (gamepad2.y && !disableIntake) {
             if (!isEjectingIntake) {

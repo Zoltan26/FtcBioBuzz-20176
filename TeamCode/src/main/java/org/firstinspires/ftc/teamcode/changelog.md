@@ -1,3 +1,10 @@
+# VERSION 1.7.4 (12/10/2026)
+    -Temporarily excluded back right wheel from average rotations calculation because the encoder isn't working
+        -Average will just take the 3 wheels that work, this will be removed when I get the encoder working again
+    -Reverted change from v1.7.3 (Max power intake can now be used even if normal intaking is turned off)
+        -Was causing more problems than it was solving
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
 # VERSION 1.7.3 (12/10/2026)
     -For some reason the drive wheel were going backwards????? I have no idea, but its fixed :)
     -Fixed movement and rotation in Auto

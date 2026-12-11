@@ -576,7 +576,14 @@ public class OpModeUtils {
     }
 
     public double getAverageDriveMotorRotations() {
-        return getAverageOfSet(getDriveMotorRotations());
+        //temp because back right wheel encoder isn't working
+        //want to exclude it from average
+        double[] pass = new double[3];
+        double[] rots = getDriveMotorRotations();
+        pass[0] = rots[0];
+        pass[1] = rots[1];
+        pass[2] = rots[2];
+        return getAverageOfSet(pass);
     }
 
     private double getAverageOfSet(double[] set) {
