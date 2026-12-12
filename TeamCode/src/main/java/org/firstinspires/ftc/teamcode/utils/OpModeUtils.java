@@ -1,20 +1,15 @@
 package org.firstinspires.ftc.teamcode.utils;
 
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
+import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.DistanceSensor;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
-
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
-import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
-
-import java.util.ArrayList;
 
 public class OpModeUtils {
 
@@ -30,9 +25,9 @@ public class OpModeUtils {
     protected DcMotor nectarShooter;
     protected Servo pollenServo;
     protected Servo nectarServo;
+    protected CRServo intakeServo;
     protected AprilTagWebcam webcam;
     protected IMU imu;
-    protected DistanceSensor distanceSensor;
 
 
     //PIDs
@@ -42,11 +37,11 @@ public class OpModeUtils {
 
     //CONSTANTS
     protected final double POLLEN_SHOOTER_SPEED = 1350;
-    protected final double NECTAR_SHOOTER_SPEED = 1550; //this is guess, not real. must find
+    protected final double NECTAR_SHOOTER_SPEED = 2080;
     protected final double POLLEN_RELEASE_POSITION = 0.15;
     protected final double POLLEN_STOPPER_POSITION = 0.375;
-    protected final double NECTAR_RELEASE_POSITION = 0.15; //make sure this is right
-    protected final double NECTAR_STOPPER_POSITION = 0.375; //make sure this is right
+    protected final double NECTAR_RELEASE_POSITION = 0;
+    protected final double NECTAR_STOPPER_POSITION = 0.55;
     protected final double IMU_OFFSET = 5;
     protected final double DRIVE_MOTOR_COUNTS_PER_REVOLUTION = 480; //normally 1440, but 3:1 gear ratio
     protected final double DRIVE_WHEEL_DIAMETER_INCHES = 4;
@@ -55,7 +50,7 @@ public class OpModeUtils {
 
     //APRIL TAG STUFF
     private AllianceColor alliance; //currently not used, but will be when we do stuff (like nectar color det or smth)
-    protected final double APRIL_TAG_TARGET = 10;
+    protected final double APRIL_TAG_TARGET = 0;
     protected final double APRIL_TAG_TOLERANCE = 2;
     protected final double APRIL_TAG_KP = 0.02;
     protected final double APRIL_TAG_KD = 0.15;
@@ -68,9 +63,8 @@ public class OpModeUtils {
 
     //VARIABLES
     private boolean stopAll = false;
-    private double previousDistance;
-    private boolean distanceSensorTriggered = false;
-    private int distanceSensorCooldown = 0;
+    private boolean pollenMaxPower = false;
+    private boolean nectarMaxPower = false;
 
 
 
@@ -87,11 +81,10 @@ public class OpModeUtils {
         backRight = hardwareMap.get(DcMotor.class, "back_right_drive");
         intakeMotor = hardwareMap.get(DcMotor.class, "intake_motor");
         pollenShooter = hardwareMap.get(DcMotor.class, "pollen_shooter");
-        //nectarShooter = hardwareMap.get(DcMotor.class, "nectar_shooter");
+        nectarShooter = hardwareMap.get(DcMotor.class, "nectar_shooter");
         pollenServo = hardwareMap.get(Servo.class, "pollen_servo");
-        //nectarServo = hardwareMap.get(Servo.class, "nectar_servo");
-        distanceSensor = hardwareMap.get(DistanceSensor.class, "distance_sensor");
-        previousDistance = distanceSensor.getDistance(DistanceUnit.INCH);
+        nectarServo = hardwareMap.get(Servo.class, "nectar_servo");
+        intakeServo = hardwareMap.get(CRServo.class, "intake_servo");
 
         //SET DIRECTION
         frontLeft.setDirection(DcMotor.Direction.REVERSE);
@@ -100,7 +93,7 @@ public class OpModeUtils {
         backRight.setDirection(DcMotor.Direction.REVERSE);
         intakeMotor.setDirection(DcMotor.Direction.REVERSE);
         pollenShooter.setDirection(DcMotor.Direction.FORWARD);
-        //nectarShooter.setDirection(DcMotor.Direction.FORWARD);
+        nectarShooter.setDirection(DcMotor.Direction.REVERSE);
 
         //SET MODE
         frontLeft.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
@@ -109,14 +102,14 @@ public class OpModeUtils {
         backRight.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         intakeMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         pollenShooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        //nectarShooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        nectarShooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         frontLeft.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         frontRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         backLeft.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         backRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         intakeMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         pollenShooter.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        //nectarShooter.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        nectarShooter.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
         //SET ZERO POWER BEHAVIOR
         frontLeft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -125,15 +118,11 @@ public class OpModeUtils {
         backRight.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         intakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         pollenShooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-        //nectarShooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        nectarShooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
         this.pollenPID = new PIDController(pollenShooter, hardwareMap, POLLEN_SHOOTER_SPEED);
         this.nectarPID = new PIDController(nectarShooter, hardwareMap, NECTAR_SHOOTER_SPEED);
-
-        //add dedicated tunes if needed
-        //format: pid.tune(Kp, Kd, Kf)
-        //won't need it for intake (doesn't have to be precise)
-        //hopefully won't need it for shooters, but might
+        nectarPID.tune(0.0021, 0.00031, 0.099, NECTAR_SHOOTER_SPEED);
 
         webcam = new AprilTagWebcam(hardwareMap, alliance);
         this.alliance = alliance;
@@ -141,16 +130,22 @@ public class OpModeUtils {
         imu = hardwareMap.get(IMU.class, "imu");
         imu.initialize(new IMU.Parameters(new RevHubOrientationOnRobot(RevHubOrientationOnRobot.LogoFacingDirection.DOWN, RevHubOrientationOnRobot.UsbFacingDirection.BACKWARD)));
         imu.resetYaw();    //wow ^ long
+
+        freeze();
     }
 
-    public void collapse() {
+    public void stopAll() {
         stopAll = true;
+        freeze();
+    }
+
+    public void freeze() {
         stopMoving();
         stopIntake();
         endPollenShooting();
-        //endNectarShooting();
+        endNectarShooting();
         blockPollenFlowToShooter();
-        //blockNectarFlowToShooter();
+        blockNectarFlowToShooter();
     }
 
 
@@ -276,6 +271,8 @@ public class OpModeUtils {
         return lastDetectionTimer.seconds();
     }
 
+
+
     // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
     // INTAKE --------------------------------------------------------------------------------------------------------------------------------------------------------------------------
     // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -283,17 +280,20 @@ public class OpModeUtils {
     public void intake() {
         if (stopAll) {return;}
 
-        intakeMotor.setPower(0.4);
+        intakeMotor.setPower(0.6);
+        intakeServo.setPower(1);
     }
 
     public void maxPowerIntake() {
         if (stopAll) {return;}
 
         intakeMotor.setPower(1);
+        intakeServo.setPower(1);
     }
 
     public void stopIntake() {
         intakeMotor.setPower(0);
+        intakeServo.setPower(0);
     }
 
     public void emergencyEjectIntake(double time) {
@@ -301,28 +301,8 @@ public class OpModeUtils {
 
         //doncha just love magic numbers :)
         intakeMotor.setPower(-(0.4 + time * 0.6));
+        intakeServo.setPower(-1);
     }
-
-    public boolean getHasDetectedBallIntake() {
-        double distance = distanceSensor.getDistance(DistanceUnit.INCH);
-        double delta = distance - previousDistance;
-        previousDistance = distance;
-
-        if (Math.abs(delta) > 1 && !distanceSensorTriggered) {
-            distanceSensorTriggered = true;
-            distanceSensorCooldown = 11;
-        }
-
-        if (distanceSensorTriggered) {
-            distanceSensorCooldown--;
-            if (distanceSensorCooldown == 0) {
-                distanceSensorTriggered = false;
-            }
-        }
-
-        return distanceSensorTriggered && (distanceSensorCooldown == 10);
-    }
-
 
 
     // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -339,9 +319,11 @@ public class OpModeUtils {
         pollenPID.loop();
 
         //block immediately after every shot to make sure the next is better
-        if (pollenPID.getErrorSpike()) {
+        if (pollenMaxPower) {
+            releasePollenFlowToShooter();
+        } else if (pollenPID.getErrorSpike()) {
             blockPollenFlowToShooter();
-        } else if (pollenPID.isStable() && getPollenStableDuration() > 0.2) {
+        } else if (pollenPID.isStable() && pollenPID.getStableDuration() > 0.2) {
             releasePollenFlowToShooter();
         } else {
             blockPollenFlowToShooter();
@@ -356,7 +338,7 @@ public class OpModeUtils {
 
     public void releasePollenFlowToShooter() {
         if (stopAll) {return;}
-        if (!getPollenPIDStable()) {return;}
+        if (!pollenPID.isStable()) {return;}
 
         pollenServo.setPosition(POLLEN_RELEASE_POSITION);
     }
@@ -375,6 +357,8 @@ public class OpModeUtils {
         } else {
             pollenPID.resetDefaults();
         }
+
+        pollenMaxPower = on;
     }
 
 
@@ -385,21 +369,33 @@ public class OpModeUtils {
     public void shootNectar() {
         if (stopAll) {return;}
 
+        if (nectarPID.isStable() && !nectarPID.isCalculatingAverage()) {
+            nectarPID.startAverageCalculation();
+        }
+
         nectarPID.loop();
+
+        //block immediately after every shot to make sure the next is better
+        if (nectarMaxPower) {
+            releaseNectarFlowToShooter();
+        } else if (nectarPID.getErrorSpike()) {
+            blockNectarFlowToShooter();
+        } else if (nectarPID.isStable() && nectarPID.getStableDuration() > 0.2) {
+            releaseNectarFlowToShooter();
+        } else {
+            blockNectarFlowToShooter();
+        }
     }
 
     public void endNectarShooting() {
-        if (stopAll) {return;}
-
-        if (nectarServo.getPosition() == NECTAR_STOPPER_POSITION) {
-            nectarShooter.setPower(0);
-        } else {
-            nectarPID.loop();
-        }
+        nectarShooter.setPower(0);
+        nectarPID.stopAverageCalculation();
+        blockNectarFlowToShooter();
     }
 
     public void releaseNectarFlowToShooter() {
         if (stopAll) {return;}
+        if (!nectarPID.isStable()) {return;}
 
         nectarServo.setPosition(NECTAR_RELEASE_POSITION);
     }
@@ -418,6 +414,8 @@ public class OpModeUtils {
         } else {
             nectarPID.resetDefaults();
         }
+
+        nectarMaxPower = on;
     }
 
 
@@ -462,7 +460,6 @@ public class OpModeUtils {
         return pollenPID.getErrorSpike();
     }
 
-    /* don't need now, can cause errors if called
     public double getNectarSpeed() {
         return nectarPID.getCurrentSpeed();
     }
@@ -495,7 +492,9 @@ public class OpModeUtils {
         return nectarPID.getStandardDeviation();
     }
 
-     */
+    public boolean getNectarPIDErrorSpiked() {
+        return nectarPID.getErrorSpike();
+    }
 
 
     public void changePollenSpeed(int amount) {

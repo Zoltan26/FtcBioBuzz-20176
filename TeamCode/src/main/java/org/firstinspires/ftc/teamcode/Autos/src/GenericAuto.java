@@ -11,7 +11,7 @@ public class GenericAuto extends LinearOpMode {
     protected OpModeUtils utils;
     protected AllianceColor alliance = AllianceColor.UNAFFILIATED;
 
-    protected boolean tipDetFailed = false;
+    protected boolean tipDetSucceeded = false;
 
     @Override
     public void runOpMode() {
@@ -26,7 +26,7 @@ public class GenericAuto extends LinearOpMode {
 
         //sign of drive distance is expected to be flipped, as in "backwards" is positive distance, and "forwards" is negative
         //if target is negative, then drive distance should be positive. thus (tar + dis = 0) ideally
-        while (targetDistance + utils.getDriveDistance() > 1) { //one inch of tolerance
+        while (Math.abs(targetDistance + utils.getDriveDistance()) > 1) { //one inch of tolerance
             utils.standardDrive(-direction, 0, 0, 0.6); //direction is flipped
         }
 
@@ -61,13 +61,13 @@ public class GenericAuto extends LinearOpMode {
 
     public void waitForTipDetection() {
         ElapsedTime timer = new ElapsedTime();
-        tipDetFailed = false;
+        tipDetSucceeded = true;
 
         while (!utils.validTargetFound()) {
             utils.updateWebcam();
-            if (timer.seconds() > 25) {
+            if (timer.seconds() > 20) {
                 //tip not happening, go park
-                tipDetFailed = true;
+                tipDetSucceeded = false;
                 break;
             }
         }

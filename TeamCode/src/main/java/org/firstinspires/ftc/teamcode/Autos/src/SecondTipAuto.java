@@ -1,10 +1,6 @@
 
 package org.firstinspires.ftc.teamcode.Autos.src;
 
-import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
-import com.qualcomm.robotcore.util.ElapsedTime;
-
-import org.firstinspires.ftc.teamcode.utils.AllianceColor;
 import org.firstinspires.ftc.teamcode.utils.OpModeUtils;
 
 
@@ -41,7 +37,8 @@ public class SecondTipAuto extends GenericAuto {
         // Step through each leg of the path -----------------------------------------------------------------------------------------------------
         waitForTipDetection();
 
-        if (!tipDetFailed) {
+        if (tipDetSucceeded) {
+            sleep(1000); //tip det before hive is up fully
             firePollenVolley();
         }
 

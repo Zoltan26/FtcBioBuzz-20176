@@ -30,16 +30,12 @@
 package org.firstinspires.ftc.teamcode.MainTeleops;
 
 import android.annotation.SuppressLint;
-
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
-import com.qualcomm.robotcore.util.Range;
-
 import org.firstinspires.ftc.teamcode.utils.AllianceColor;
 import org.firstinspires.ftc.teamcode.utils.AprilTagStatus;
 import org.firstinspires.ftc.teamcode.utils.OpModeUtils;
 
-//@TeleOp(name = "BioBuzz Main Teleop", group = "Normal")
 public class RobotTeleopMecanum_Iterative extends OpMode {
 
     /* Declare OpMode members. */
@@ -48,14 +44,12 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
     /* Declare OpMode variables */
     protected boolean isIntaking = false;
     protected boolean isPollenShooting = false;
+    protected boolean isNectarShooting = false;
     protected boolean pollenMaxPower = false;
+    protected boolean nectarMaxPower = false;
     protected boolean isSafetyMode = false;
     protected boolean isFieldCentric = false;
-    //protected boolean isNectarShooting = false;
     protected boolean isEjectingIntake = false;
-    protected int ballsStored = 0;
-    protected int endIntakeTimer = 0;
-    protected boolean disableIntake = false;
     protected ElapsedTime emergencyTimer = new ElapsedTime();
     protected AllianceColor alliance = AllianceColor.UNAFFILIATED;
     protected AprilTagStatus aprilTagStatus = AprilTagStatus.NONE;
@@ -111,45 +105,14 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
 
 
         //INTAKE ---------------------------------------------------------------------------------------------------------------
-        if (utils.getHasDetectedBallIntake()) {
-            //if balls stored is 4 then don't auto stop it because something went wrong which means balls isn't actually 4
-            if (ballsStored != 4) {
-                if (isEjectingIntake) {
-                    ballsStored--;
-                } else {
-                    ballsStored++;
-                    ballsStored = Range.clip(ballsStored, 0, 4);
-                    if (ballsStored == 4) {
-                        endIntakeTimer = 8;
-                        disableIntake = true;
-                    }
-                }
-            }
-        }
-
-        //when we intake the last ball, stop it immediately (after short delay to get ball over the ramp)
-        if (endIntakeTimer > 0) {
-            endIntakeTimer--;
-            utils.intake(); //get the last ball fully in
-            if (endIntakeTimer == 0) { //when done
-                isIntaking = false;
-                disableIntake = false;
-                if (!isEjectingIntake) {  //only stop it if not reversing
-                    utils.stopIntake();
-                }
-            }
-        }
-
-        //toggle intake
-        if (gamepad2.xWasPressed() && !disableIntake) {
+        if (gamepad2.xWasPressed()) { //toggle intake
             isIntaking = !isIntaking;
             if (!isIntaking) {
                 utils.stopIntake();
             }
         }
 
-        //intake
-        if (isIntaking && !isEjectingIntake && !disableIntake) {
+        if (isIntaking && !isEjectingIntake) { //intake
             if (gamepad2.a) {
                 utils.maxPowerIntake();
             } else {
@@ -157,8 +120,7 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
             }
         }
 
-        //if y is being held, eject
-        if (gamepad2.y && !disableIntake) {
+        if (gamepad2.y) { //if y is being held, eject
             if (!isEjectingIntake) {
                 emergencyTimer.reset();
             }
@@ -167,8 +129,7 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
             utils.emergencyEjectIntake(emergencyTimer.seconds());
         }
 
-        //reset eject when y is released
-        if (isEjectingIntake && !gamepad2.y) {
+        if (isEjectingIntake && !gamepad2.y) { //reset eject when y is released
             if (!isIntaking) {
                 utils.stopIntake();
             } else {
@@ -184,41 +145,35 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
             isPollenShooting = !isPollenShooting;
         }
 
-        //ball went through
-        if (utils.getPollenPIDErrorSpiked()) {
-            ballsStored = Range.clip(ballsStored - 1, 0, 4);
-            disableIntake = false;
-        }
-
         if (isPollenShooting) {
             utils.shootPollen();
         } else {
             utils.endPollenShooting();
         }
 
+        /* don't do
         if (gamepad2.rightTriggerWasPressed()) {
             pollenMaxPower = !pollenMaxPower;
             utils.pollenMaxPowerMode(pollenMaxPower);
         }
+         */
 
 
         //NECTAR SHOOTING --------------------------------------------------------------------------------------------------------
-        /* not dealing with nectar for now
-        if (gamepad1.rightBumperWasPressed()) {
+        if (gamepad2.leftBumperWasPressed()) {
             isNectarShooting = !isNectarShooting;
-            if (isNectarShooting) {
-                utils.startNectarShooting();
-            }
         }
 
         if (isNectarShooting) {
             utils.shootNectar();
+        } else {
+            utils.endNectarShooting();
         }
 
-        if (gamepad1.right_trigger_pressed) {
-            utils.releaseNectarFlowToShooter();
-        } else {
-            utils.blockNectarFlowToShooter();
+        /* don't do
+        if (gamepad2.leftTriggerWasPressed()) {
+            nectarMaxPower = !nectarMaxPower;
+            utils.nectarMaxPowerMode(nectarMaxPower);
         }
          */
 
@@ -248,21 +203,6 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
             utils.changeCameraDecimation(-0.1f);
         }
 
-        if (gamepad1.dpadLeftWasPressed()) {
-            ballsStored = Range.clip(ballsStored - 1, 0, 4);
-            if (ballsStored == 3) {
-                endIntakeTimer = 0;
-                disableIntake = false;
-            }
-        }
-
-        if (gamepad1.dpadRightWasPressed()) {
-            ballsStored = Range.clip(ballsStored + 1, 0, 4);
-            if (ballsStored == 4) {
-                isIntaking = false;
-                isEjectingIntake = false;
-            }
-        }
 
 
         //TELEMETRY ------------------------------------------------------------------------------------------------------------
@@ -272,7 +212,7 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
     // Code to run ONCE after the driver hits STOP
     @Override
     public void stop() {
-        utils.collapse();
+        utils.stopAll();
     }
 
     @SuppressLint("DefaultLocale")
@@ -283,12 +223,16 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
         telemetry.addData("Field Centric", isFieldCentric ? "TRUE" : "FALSE");
         telemetry.addData("Precision Mode", gamepad1.right_trigger > 0.2 ? "TRUE" : "FALSE");
         telemetry.addData("Pollen Max Power", pollenMaxPower ? "TRUE" : "FALSE");
-        telemetry.addData("Balls Stored", ballsStored);
+        telemetry.addData("Nectar Max Power", nectarMaxPower ? "TRUE" : "FALSE");
         telemetry.addData("Camera Decimation", utils.getCameraDecimation());
         telemetry.addLine();
         telemetry.addData("Pollen Trg/Cur", String.format("%.0f - %.0f", utils.getPollenTargetSpeed(), utils.getPollenSpeed()));
         telemetry.addData("Pollen Stable/Time", String.format("%b - %.2f", utils.getPollenPIDStable(), utils.getPollenStableDuration()));
         telemetry.addData("Pollen Power", utils.getPollenPower());
+        telemetry.addLine();
+        telemetry.addData("Nectar Trg/Cur", String.format("%.0f - %.0f", utils.getNectarTargetSpeed(), utils.getNectarSpeed()));
+        telemetry.addData("Nectar Stable/Time", String.format("%b - %.2f", utils.getNectarPIDStable(), utils.getNectarStableDuration()));
+        telemetry.addData("Nectar Power", utils.getNectarPower());
         telemetry.update();
     }
 

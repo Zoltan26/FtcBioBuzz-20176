@@ -22,7 +22,7 @@ public class kSfinding extends RobotTeleopMecanum_Iterative {
 
     @Override
     public void init() {
-        motor = hardwareMap.get(DcMotorEx.class, "pollen_shooter");
+        motor = hardwareMap.get(DcMotorEx.class, "nectar_shooter");
         motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         motor.setDirection(DcMotorSimple.Direction.FORWARD);
 

@@ -4,14 +4,10 @@ import android.annotation.SuppressLint;
 
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.util.Range;
 
-import org.firstinspires.ftc.teamcode.MainTeleops.RobotTeleopMecanum_Iterative;
 import org.firstinspires.ftc.teamcode.utils.AllianceColor;
 import org.firstinspires.ftc.teamcode.utils.OpModeUtils;
-import org.firstinspires.ftc.teamcode.utils.PIDController;
 
 @TeleOp(name="Shooting Testing", group="Random Testing")
 public class RobotTeleopShootingTesting extends OpMode {
@@ -43,18 +39,10 @@ public class RobotTeleopShootingTesting extends OpMode {
         }
 
         if (isPollenShooting) {
-            utils.shootPollen();
+            utils.shootNectar();
         } else {
-            utils.endPollenShooting();
+            utils.endNectarShooting();
         }
-
-        /* shouldnt be needed
-        if ((gamepad1.left_trigger_pressed || gamepad1.right_trigger_pressed) && isPollenShooting) {
-            utils.releasePollenFlowToShooter();
-        } else {
-            utils.blockPollenFlowToShooter();
-        }
-         */
 
         if (gamepad1.yWasPressed()) {
             volleys++;
@@ -65,18 +53,18 @@ public class RobotTeleopShootingTesting extends OpMode {
         }
 
         if (gamepad1.dpadUpWasPressed()) {
-            utils.changePollenSpeed(10);
+            utils.changeNectarSpeed(10);
         }
 
         if (gamepad1.dpadDownWasPressed()) {
-            utils.changePollenSpeed(-10);
+            utils.changeNectarSpeed(-10);
         }
 
         double shotFired = volleys * 4;
         double accuracy = (shotFired - mistakes) / shotFired;
         double voltage = hardwareMap.voltageSensor.iterator().next().getVoltage();
 
-        if (utils.getPollenPIDErrorSpiked()) {
+        if (utils.getNectarPIDErrorSpiked()) {
             spikeShow = true;
             spikeShowDelay = 10;
             spike = utils.getPollenPIDError();
@@ -87,16 +75,16 @@ public class RobotTeleopShootingTesting extends OpMode {
             spikeShow = false;
         }
 
-        telemetry.addData("Power", utils.getPollenPower());
+        telemetry.addData("Power", utils.getNectarPower());
         telemetry.addData("Voltage", voltage);
-        telemetry.addData("Target Speed", utils.getPollenTargetSpeed());
-        telemetry.addData("Current Speed", utils.getPollenSpeed());
+        telemetry.addData("Target Speed", utils.getNectarTargetSpeed());
+        telemetry.addData("Current Speed", utils.getNectarSpeed());
         telemetry.addLine();
-        telemetry.addData("Error", utils.getPollenPIDError());
-        telemetry.addData("Average Error", utils.getPollenPIDAverageError());
-        telemetry.addData("Standard Deviation", utils.getPollenPIDStandardDeviation());
-        telemetry.addData("Stable", utils.getPollenPIDStable());
-        telemetry.addData("Stable Duration", utils.getPollenStableDuration());
+        telemetry.addData("Error", utils.getNectarPIDError());
+        telemetry.addData("Average Error", utils.getNectarPIDAverageError());
+        telemetry.addData("Standard Deviation", utils.getNectarPIDStandardDeviation());
+        telemetry.addData("Stable", utils.getNectarPIDStable());
+        telemetry.addData("Stable Duration", utils.getNectarStableDuration());
         telemetry.addData("Error Spiked", spikeShow);
         telemetry.addData("Spike dura", spikeShowDelay);
         telemetry.addData("Spike", spike);
@@ -111,6 +99,6 @@ public class RobotTeleopShootingTesting extends OpMode {
     // Code to run ONCE after the driver hits STOP
     @Override
     public void stop() {
-        utils.collapse();
+        utils.stopAll();
     }
 }

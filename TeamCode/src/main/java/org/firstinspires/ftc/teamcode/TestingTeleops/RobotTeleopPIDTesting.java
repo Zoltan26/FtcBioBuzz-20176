@@ -5,6 +5,7 @@ import android.annotation.SuppressLint;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
 import org.firstinspires.ftc.teamcode.MainTeleops.RobotTeleopMecanum_Iterative;
 import org.firstinspires.ftc.teamcode.utils.AllianceColor;
@@ -13,14 +14,13 @@ import org.firstinspires.ftc.teamcode.utils.PIDController;
 @TeleOp(name="PID Tuning", group="Testing PID")
 public class RobotTeleopPIDTesting extends RobotTeleopMecanum_Iterative {
 
-    private boolean testingActive = false;
-    private double Kp = 0; //0.00012
-    private double Ks = 0.102; //0.102
-    private double Kf = 0; //0.00056
+    private double Kp = 0.0021;  //
+    private double Ks = 0.099;   //
+    private double Kf = 0.00031; //
 
 
-    private final double[] speed = {800, 1300, 1310, 1320, 1330, 1340, 1350, 1360, 1370, 1380, 1390, 1400};
-    private int speedIndex = 6;
+    private final double[] speed = {800, 1800, 1820, 1840, 1860, 1880, 1900, 1920, 1940, 1960, 1980, 2000, 2020, 2040, 2060, 2080, 2100, 2120, 2140, 2160, 2180, 2200};
+    private int speedIndex = 14;
     private final double[] increments = {0.1, 0.01, 0.001, 0.0001, 0.00001, 0.000001, 0.0000001, 0.00000001};
     private int incrementIndex = 3;
     private boolean reverseAdd = false;
@@ -35,8 +35,9 @@ public class RobotTeleopPIDTesting extends RobotTeleopMecanum_Iterative {
 
     @Override
     public void init() {
-        referenceMotor = hardwareMap.get(DcMotor.class, "pollen_shooter");
+        referenceMotor = hardwareMap.get(DcMotor.class, "nectar_shooter");
         referenceMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        referenceMotor.setDirection(DcMotorSimple.Direction.REVERSE);
         pid = new PIDController(referenceMotor, hardwareMap, speed[speedIndex]);
         pid.tune(Kp, Kf, Ks, speed[speedIndex]);
         this.alliance = AllianceColor.UNAFFILIATED;
@@ -49,8 +50,15 @@ public class RobotTeleopPIDTesting extends RobotTeleopMecanum_Iterative {
     @Override
     public void loop() {
 
-        if (gamepad1.xWasPressed()) {
+        if (gamepad1.bWasPressed()) {
             speedIndex = (speedIndex + 1) % speed.length;
+        }
+
+        if (gamepad1.xWasPressed()) {
+            speedIndex--;
+            if (speedIndex < 0) {
+                speedIndex += speed.length;
+            }
         }
 
         if (gamepad1.aWasPressed()) {
@@ -109,7 +117,6 @@ public class RobotTeleopPIDTesting extends RobotTeleopMecanum_Iterative {
         telemetry.addData("Average Error", averageError);
         telemetry.addData("Stable", pid.isStable());
         telemetry.addLine();
-        telemetry.addData("testingActive", testingActive);
         telemetry.addData("Reverse Add", reverseAdd);
         telemetry.addData("Increment", String.format("%.8f", increments[incrementIndex]));
         telemetry.addData("Kp", String.format("%.8f", Kp));

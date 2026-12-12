@@ -2,13 +2,12 @@ package org.firstinspires.ftc.teamcode.TestingTeleops;
 
 import android.annotation.SuppressLint;
 
-import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.IMU;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
-import com.qualcomm.robotcore.util.Range;
 
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.MainTeleops.RobotTeleopMecanum_Iterative;
 import org.firstinspires.ftc.teamcode.utils.AllianceColor;
 import org.firstinspires.ftc.teamcode.utils.OpModeUtils;
@@ -18,6 +17,8 @@ public class RobotTeleopRandomTesting extends RobotTeleopMecanum_Iterative {
 
     //random testing, will vary depending on what needs it
     private OpModeUtils utils;
+    private Servo servo;
+    private Servo servo2;
 
     private final double APRIL_TAG_TARGET = 10;
     private final double APRIL_TAG_TOLERANCE = 2;
@@ -32,6 +33,8 @@ public class RobotTeleopRandomTesting extends RobotTeleopMecanum_Iterative {
     @Override
     public void init() {
         utils = new OpModeUtils(hardwareMap, AllianceColor.BLUE);
+        servo = hardwareMap.get(Servo.class, "nectar_servo");
+        servo2 = hardwareMap.get(Servo.class, "pollen_servo");
         //imu = hardwareMap.get(IMU.class, "imu");
         //imu.initialize(new IMU.Parameters(new RevHubOrientationOnRobot(RevHubOrientationOnRobot.LogoFacingDirection.DOWN, RevHubOrientationOnRobot.UsbFacingDirection.BACKWARD)));
         //imu.resetYaw();    //wow ^ long
@@ -47,18 +50,22 @@ public class RobotTeleopRandomTesting extends RobotTeleopMecanum_Iterative {
     public void loop() {
 
         if (gamepad1.a) {
-            utils.shootPollen();
+            servo.setPosition(0);
         } else {
-            utils.endPollenShooting();
+            servo.setPosition(0.55);
         }
 
-        telemetry.addData("Target", utils.getPollenTargetSpeed());
-        telemetry.addData("Current", utils.getPollenSpeed());
-        telemetry.addData("Error", utils.getPollenPIDError());
-        telemetry.addData("Average Error", utils.getPollenPIDAverageError());
-        telemetry.addData("Stable", utils.getPollenPIDStable());
-        telemetry.addData("Stable Duration", utils.getPollenStableDuration());
-        telemetry.addData("Spike", utils.getPollenPIDErrorSpiked());
+        if (gamepad1.b) {
+            servo2.setPosition(0.15);
+        } else {
+            servo2.setPosition(0.375);
+        }
+
+
+        telemetry.addData("srrvo", servo);
+        telemetry.addData("srrvo pos", servo.getPosition());
+        telemetry.addData("srrvo 2", servo2);
+        telemetry.addData("srrvo pos 2", servo2.getPosition());
 
         /* testing stuff, this needs to be saved for later, dw about it
         //webcam stuff
@@ -146,6 +153,6 @@ public class RobotTeleopRandomTesting extends RobotTeleopMecanum_Iterative {
     // Code to run ONCE after the driver hits STOP
     @Override
     public void stop() {
-        utils.collapse();
+        utils.stopAll();
     }
 }

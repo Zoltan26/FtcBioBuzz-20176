@@ -1,3 +1,13 @@
+# VERSION 1.7.5 (12/12/2026)
+    -Auto tested, and resulting issues fixed
+    -Removed distance sensor and its properties, it's causing more issues that its helping
+    -Added (uncommented/updated) nectar shooting code as we finally got a nectar shooter!
+        -This also required changing PID tuning OpModes to I can tune the nectar PID
+    -Fixed an issue with gradle or something
+    -Added intake servo to code (servo to help nectar reach the higher level)
+    -Comp day push! (the push was actually after the comp lol)
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
 # VERSION 1.7.4 (12/10/2026)
     -Temporarily excluded back right wheel from average rotations calculation because the encoder isn't working
         -Average will just take the 3 wheels that work, this will be removed when I get the encoder working again

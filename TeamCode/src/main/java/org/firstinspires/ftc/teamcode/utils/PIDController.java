@@ -7,10 +7,9 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 public class PIDController {
 
     private final DcMotorEx motor;
-    private double targetSpeed;        //tracks target speed in ticks/second (tps), set once at the start of the loop
+    private double targetSpeed;
     private final HardwareMap hardwareMap;
 
-    //gonna need to retune it when we have the right speed. frankly, these initial values won't really be used
     private static final double KP_DEFAULT = 0.00372; //00012
     private static final double KF_DEFAULT = 0.00054; //00056
     private static final double KS_DEFAULT = 0.102;
@@ -19,9 +18,7 @@ public class PIDController {
     private double Kp = KP_DEFAULT;  //how fast/slow the system moves towards 0 error
     private double Kf = KF_DEFAULT;  //estimates based on speed, predicts (more or less accurately) power requirement
     private double Ks = KS_DEFAULT;  //power needed to overcome static friction
-    private double Kv = KV_DEFAULT;
-    //target = 1350
-    //6 volleys, raise by 60
+    private double Kv = KV_DEFAULT;  //adds extra power when at lower voltages to help compensate for that
 
     private double error;
     private double averageError = 0;
@@ -41,7 +38,7 @@ public class PIDController {
 
     public PIDController(DcMotorEx motor, HardwareMap hardwareMap, double targetSpeed) {
         this.motor = motor;
-        this.targetSpeed = clamp(targetSpeed, 0, 2000);
+        this.targetSpeed = clamp(targetSpeed, 0, 5000);
         this.hardwareMap = hardwareMap;
     }
 
@@ -145,7 +142,7 @@ public class PIDController {
     }
 
     public void changeTargetSpeed(double targetSpeed) {
-        this.targetSpeed = clamp(targetSpeed, 0, 2000);
+        this.targetSpeed = clamp(targetSpeed, 0, 5000);
     }
 
     public static double clamp(double value, double lowBound, double highBound) {
