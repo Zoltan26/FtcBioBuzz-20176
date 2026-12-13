@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.Autos.src;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
+import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.teamcode.utils.AllianceColor;
 import org.firstinspires.ftc.teamcode.utils.OpModeUtils;
@@ -17,6 +18,55 @@ public class GenericAuto extends LinearOpMode {
     public void runOpMode() {
         //does nothing, this is to add useful methods all Autos can use
         //this is not meant to be run
+    }
+
+    //trying better move method. will be proportionally tuned
+    public void PIDMove(double tiles) {
+        int direction = -getDirection((int) tiles); //sign of tiles is direction, direction is backwards, shooter-side is "forward"
+        utils.resetDriveDistance();
+        boolean moveComplete = false;
+        double targetDistance = Math.abs(tiles * 24) * direction; //get to inches (1 tile = 2 feet = 24 inches)
+        double error;
+        double speed;
+
+        //temp values
+        double Kp = 0.02083333;
+        double Ks = 0.25;
+
+        while (!moveComplete) {
+            error = targetDistance - utils.getDriveDistance();
+            speed = Range.clip(error * Kp + Ks, -1, 1);
+            utils.standardDrive(direction, 0, 0, speed);
+            if (Math.abs(error) < 1) {
+                moveComplete = true;
+            }
+        }
+
+        endMovement();
+    }
+
+    //trying better rotate method (same as move basically)
+    public void PIDRotate(int targetDegrees) {
+        int direction = -getDirection(targetDegrees); //sign of target is direction. IMUs are backwards (clockwise should be pos but is neg)
+        utils.resetImuYaw();
+        boolean moveComplete = false;
+        double error;
+        double speed;
+
+        //temp values
+        double Kp = 0.016666667;
+        double Ks = 0.15;
+
+        while (!moveComplete) {
+            error = -targetDegrees - utils.getIMUYaw(); //IMUs are weird
+            speed = Range.clip(error * Kp + Ks, -1, 1);
+            utils.standardDrive(0, 0, direction, speed);
+            if (Math.abs(error) < 1) {
+                moveComplete = true;
+            }
+        }
+
+        endMovement();
     }
 
     public void move(int direction, double tiles) {
@@ -48,17 +98,6 @@ public class GenericAuto extends LinearOpMode {
         endMovement();
     }
 
-    private int getDirection(int direction) {
-        //used to ensure direction is always either 1 or -1
-        if (direction >= 0) {
-            direction = 1;
-        } else {
-            direction = -1;
-        }
-
-        return direction;
-    }
-
     public void waitForTipDetection() {
         ElapsedTime timer = new ElapsedTime();
         tipDetSucceeded = true;
@@ -83,7 +122,18 @@ public class GenericAuto extends LinearOpMode {
         utils.endPollenShooting();
     }
 
-    public void endMovement() {
+    private int getDirection(int direction) {
+        //used to ensure direction is always either 1 or -1
+        if (direction >= 0) {
+            direction = 1;
+        } else {
+            direction = -1;
+        }
+
+        return direction;
+    }
+
+    private void endMovement() {
         utils.stopMoving();
         sleep(100);
     }

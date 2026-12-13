@@ -10,15 +10,10 @@ public class PIDController {
     private double targetSpeed;
     private final HardwareMap hardwareMap;
 
-    private static final double KP_DEFAULT = 0.00372; //00012
-    private static final double KF_DEFAULT = 0.00054; //00056
-    private static final double KS_DEFAULT = 0.102;
-    private static final double KV_DEFAULT = 0.008;
-
-    private double Kp = KP_DEFAULT;  //how fast/slow the system moves towards 0 error
-    private double Kf = KF_DEFAULT;  //estimates based on speed, predicts (more or less accurately) power requirement
-    private double Ks = KS_DEFAULT;  //power needed to overcome static friction
-    private double Kv = KV_DEFAULT;  //adds extra power when at lower voltages to help compensate for that
+    private double Kp = 0.00372;  //how fast/slow the system moves towards 0 error
+    private double Kf = 0.00054;  //estimates based on speed, predicts (more or less accurately) power requirement
+    private double Ks = 0.102;    //power needed to overcome static friction
+    private double Kv = 0.008;    //adds extra power when at lower voltages to help compensate for that
 
     private double error;
     private double averageError = 0;
@@ -59,8 +54,8 @@ public class PIDController {
         calculatingAverage = false;
     }
 
-    public boolean isCalculatingAverage() {
-        return calculatingAverage;
+    public boolean isNotCalculatingAverage() {
+        return !calculatingAverage;
     }
 
     public void loop() {
@@ -127,18 +122,21 @@ public class PIDController {
         this.targetSpeed = speed;
     }
 
-    public void resetDefaults() {
-        this.Kp = KP_DEFAULT;
-        this.Ks = KS_DEFAULT;
-        this.Kf = KF_DEFAULT;
-        this.Kv = KV_DEFAULT;
+    public void tune(double Kp, double Kf, double Ks, double Kv, double speed) {
+        this.Kp = Kp;
+        this.Kf = Kf;
+        this.Ks = Ks;
+        this.Kv = Kv;
+        this.targetSpeed = speed;
     }
 
-    public void maxPowerMode() {
-        this.Kp = 0;
-        this.Ks = 1;
-        this.Kf = 0;
-        this.Kv = 0;
+    public double[] getConstants() {
+        double[] constants = new double[4];
+        constants[0] = this.Kp;
+        constants[1] = this.Kf;
+        constants[2] = this.Ks;
+        constants[3] = this.Kv;
+        return constants;
     }
 
     public void changeTargetSpeed(double targetSpeed) {

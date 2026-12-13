@@ -1,3 +1,18 @@
+# VERSION 1.7.6 (12/13/2026)
+    -Changed some driver 2 controls as requested
+    -Added some prototype proportionally tuned auto movement to hopefully increase speed and accuracy of movement/rotation
+    -Also forgot to mention, but in the last verison (v1.7.5), I removed pollen/nectar max power modes
+        -This version, I actually remembered to remove ALL the code relating to it
+    -Organization and refactoring, nothing special
+    -Path testing teleop modified to test new PID "tuned" auto movement/rotation methods
+    -Pollen/Nectar will have 2 different AprilTag alignment targets because the shooters are different
+        -No, I didn't actually fix alignment (yet)
+        -Well, I did change some things, so it might work? But I HIGHLY doubt it
+        -This involved adding AlignmentTarget enum
+    -Changed AprilTagStatus enum to be more understandable (the terms used were previously confusing)
+    -This version is not at all tested, or even pushed to bot, will likely not be pushed/tested/needed until much later
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
 # VERSION 1.7.5 (12/12/2026)
     -Auto tested, and resulting issues fixed
     -Removed distance sensor and its properties, it's causing more issues that its helping

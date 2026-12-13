@@ -32,6 +32,8 @@ package org.firstinspires.ftc.teamcode.MainTeleops;
 import android.annotation.SuppressLint;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
+
+import org.firstinspires.ftc.teamcode.utils.AlignmentTarget;
 import org.firstinspires.ftc.teamcode.utils.AllianceColor;
 import org.firstinspires.ftc.teamcode.utils.AprilTagStatus;
 import org.firstinspires.ftc.teamcode.utils.OpModeUtils;
@@ -45,8 +47,6 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
     protected boolean isIntaking = false;
     protected boolean isPollenShooting = false;
     protected boolean isNectarShooting = false;
-    protected boolean pollenMaxPower = false;
-    protected boolean nectarMaxPower = false;
     protected boolean isSafetyMode = false;
     protected boolean isFieldCentric = false;
     protected boolean isEjectingIntake = false;
@@ -78,6 +78,9 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
         double rotate = gamepad1.right_stick_x;
         double speed = 1 - (gamepad1.right_trigger * 0.85);
 
+        boolean aprilTagAlign = gamepad1.a || gamepad1.b;
+        boolean pollenTagAlign = gamepad1.a;
+
         if (gamepad1.xWasPressed()) {
             isFieldCentric = !isFieldCentric;
         }
@@ -86,10 +89,14 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
             utils.resetImuYaw();
         }
 
-        utils.aprilTagUpdate(); //must happen even if not aligning
+        utils.aprilTagUpdateTargetYaw(); //must happen even if not aligning
         if (!isSafetyMode) {
-            if (gamepad1.a && aprilTagAlignable()) {
-                utils.aprilTagDrive(forward, strafe, speed);
+            if (aprilTagAlign && aprilTagAlignable()) {
+                if (pollenTagAlign) {
+                    utils.aprilTagDrive(forward, strafe, speed, AlignmentTarget.POLLEN);
+                } else {
+                    utils.aprilTagDrive(forward, strafe, speed, AlignmentTarget.NECTAR);
+                }
             } else {
                 if (isFieldCentric) {
                     utils.fieldCentricDrive(forward, strafe, rotate, speed);
@@ -140,9 +147,13 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
         }
 
 
-        //POLLEN SHOOTING ------------------------------------------------------------------------------------------------------
+        //SHOOTING ---------------------------------------------------------------------------------------------------------------
         if (gamepad2.rightBumperWasPressed()) {
             isPollenShooting = !isPollenShooting;
+        }
+
+        if (gamepad2.rightTriggerWasPressed()) {
+            isNectarShooting = !isNectarShooting;
         }
 
         if (isPollenShooting) {
@@ -151,31 +162,11 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
             utils.endPollenShooting();
         }
 
-        /* don't do
-        if (gamepad2.rightTriggerWasPressed()) {
-            pollenMaxPower = !pollenMaxPower;
-            utils.pollenMaxPowerMode(pollenMaxPower);
-        }
-         */
-
-
-        //NECTAR SHOOTING --------------------------------------------------------------------------------------------------------
-        if (gamepad2.leftBumperWasPressed()) {
-            isNectarShooting = !isNectarShooting;
-        }
-
         if (isNectarShooting) {
             utils.shootNectar();
         } else {
             utils.endNectarShooting();
         }
-
-        /* don't do
-        if (gamepad2.leftTriggerWasPressed()) {
-            nectarMaxPower = !nectarMaxPower;
-            utils.nectarMaxPowerMode(nectarMaxPower);
-        }
-         */
 
 
         //TWEAK VALUES ----------------------------------------------------------------------------------------------------------
@@ -222,14 +213,14 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
         telemetry.addLine();
         telemetry.addData("Field Centric", isFieldCentric ? "TRUE" : "FALSE");
         telemetry.addData("Precision Mode", gamepad1.right_trigger > 0.2 ? "TRUE" : "FALSE");
-        telemetry.addData("Pollen Max Power", pollenMaxPower ? "TRUE" : "FALSE");
-        telemetry.addData("Nectar Max Power", nectarMaxPower ? "TRUE" : "FALSE");
         telemetry.addData("Camera Decimation", utils.getCameraDecimation());
         telemetry.addLine();
+        telemetry.addData("Pollen Active", utils.getPollenPower() != 0 ? "TRUE" : "FALSE");
         telemetry.addData("Pollen Trg/Cur", String.format("%.0f - %.0f", utils.getPollenTargetSpeed(), utils.getPollenSpeed()));
         telemetry.addData("Pollen Stable/Time", String.format("%b - %.2f", utils.getPollenPIDStable(), utils.getPollenStableDuration()));
         telemetry.addData("Pollen Power", utils.getPollenPower());
         telemetry.addLine();
+        telemetry.addData("Nectar Active", utils.getNectarPower() != 0 ? "TRUE" : "FALSE");
         telemetry.addData("Nectar Trg/Cur", String.format("%.0f - %.0f", utils.getNectarTargetSpeed(), utils.getNectarSpeed()));
         telemetry.addData("Nectar Stable/Time", String.format("%b - %.2f", utils.getNectarPIDStable(), utils.getNectarStableDuration()));
         telemetry.addData("Nectar Power", utils.getNectarPower());
@@ -237,19 +228,19 @@ public class RobotTeleopMecanum_Iterative extends OpMode {
     }
 
     public void updateAprilTagStatus() {
-        if (utils.getIsAligned()) {
+        if (utils.getIsAligned(AlignmentTarget.STRAIGHT)) {
             aprilTagStatus = AprilTagStatus.ALIGNED;
         } else if (utils.validTargetFound()) {
-            aprilTagStatus = AprilTagStatus.TARGETABLE;
+            aprilTagStatus = AprilTagStatus.TARGETING;
         } else if (utils.recentDetection()){
-            aprilTagStatus = AprilTagStatus.AVAILABLE;
+            aprilTagStatus = AprilTagStatus.ALIGNABLE;
         } else {
             aprilTagStatus = AprilTagStatus.NONE;
         }
     }
 
     public boolean aprilTagAlignable() {
-        return aprilTagStatus == AprilTagStatus.AVAILABLE || aprilTagStatus == AprilTagStatus.TARGETABLE;
+        return aprilTagStatus == AprilTagStatus.ALIGNABLE || aprilTagStatus == AprilTagStatus.TARGETING;
     }
 
 }

@@ -49,22 +49,20 @@ public class OpModeUtils {
 
 
     //APRIL TAG STUFF
-    private AllianceColor alliance; //currently not used, but will be when we do stuff (like nectar color det or smth)
-    protected final double APRIL_TAG_TARGET = 0;
+    private AllianceColor alliance;
+    protected final double APRIL_TAG_POLLEN_TARGET = -2;  //test value
+    protected final double APRIL_TAG_NECTAR_TARGET = 6;   //test value
     protected final double APRIL_TAG_TOLERANCE = 2;
     protected final double APRIL_TAG_KP = 0.02;
     protected final double APRIL_TAG_KD = 0.15;
     protected double aprilTagLastError = 0;
     protected final ElapsedTime aprilTagTimer = new ElapsedTime();
     protected double imuTargetYaw = Double.NaN;
-    protected double aprilTagError = 0;
     protected ElapsedTime lastDetectionTimer = new ElapsedTime();
 
 
     //VARIABLES
     private boolean stopAll = false;
-    private boolean pollenMaxPower = false;
-    private boolean nectarMaxPower = false;
 
 
 
@@ -197,25 +195,29 @@ public class OpModeUtils {
     // APRIL TAG -----------------------------------------------------------------------------------------------------------------------------------------------------------------------
     // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-    public void aprilTagDrive(double forward, double strafe, double speed) {
+    public void aprilTagDrive(double forward, double strafe, double speed, AlignmentTarget alignmentTarget) {
         if (stopAll) {return;}
         if (Double.isNaN(imuTargetYaw)) {return;} //we have never seen an april tag
         if (!recentDetection()) {return;} //didn't find the tag recently enough
+        //if pollen is true, pollen align. else, nectar align
 
         double rotate;
+        double current = getIMUYaw();
+        double target = aprilTagFactorInTargetOffset(alignmentTarget);
+        double error = current - target;
 
-        if (Math.abs(aprilTagError) <= APRIL_TAG_TOLERANCE) {
+        if (Math.abs(error) <= APRIL_TAG_TOLERANCE) {
             rotate = 0;
         } else {
-            double pTerm = aprilTagError * APRIL_TAG_KP;
-            double dTerm = ((aprilTagError - aprilTagLastError) / aprilTagTimer.seconds()) * APRIL_TAG_KD;
+            double pTerm = error * APRIL_TAG_KP;
+            double dTerm = ((error - aprilTagLastError) / aprilTagTimer.seconds()) * APRIL_TAG_KD;
 
             rotate = Range.clip(pTerm + dTerm, -0.3, 0.3);
         }
 
         //all vals are negative because "forward" for the april tag is shooter side
         standardDrive(-forward, -strafe, rotate, speed);
-        aprilTagLastError = aprilTagError;
+        aprilTagLastError = error;
         lastDetectionTimer.reset(); //needed so alignment doesn't become unavailable during alignment
     }
 
@@ -223,15 +225,14 @@ public class OpModeUtils {
         aprilTagTimer.reset();
     }
 
-    public void aprilTagUpdate() {
+    public void aprilTagUpdateTargetYaw() {
         //camera is opposite "forward" so yaw is 180 degrees of camera
         //that being said, we need to pretend like camera is forward for the sake of alignment
-        double currentYaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES) - IMU_OFFSET;
-        aprilTagError = imuTargetYaw - currentYaw;
-
         if (validTargetFound()) {
             try {
-                imuTargetYaw = currentYaw + APRIL_TAG_TARGET + getValidTag().ftcPose.bearing;
+                //target is assuming April Tag Target is 0
+                //pollen/nectar alignment targets will be factored in later
+                imuTargetYaw = getIMUYaw() + getValidTag().ftcPose.bearing;
             } catch (NullPointerException e) {
                 //I have no idea why this is a problem, but it is, so here we go!
                 imuTargetYaw = 0;
@@ -241,6 +242,20 @@ public class OpModeUtils {
             //used to judge if alignment will work or not
             lastDetectionTimer.reset();
         }
+    }
+
+    public double aprilTagFactorInTargetOffset(AlignmentTarget alignmentTarget) {
+        double offset;
+
+        if (alignmentTarget == AlignmentTarget.POLLEN) {
+            offset = APRIL_TAG_POLLEN_TARGET;
+        } else if (alignmentTarget == AlignmentTarget.NECTAR) {
+            offset = APRIL_TAG_NECTAR_TARGET;
+        } else {
+            offset = 0;
+        }
+
+        return imuTargetYaw + offset;
     }
 
     public void resetAprilTagLastError() {
@@ -259,8 +274,12 @@ public class OpModeUtils {
         webcam.update();
     }
 
-    public boolean getIsAligned() {
-        return Math.abs(aprilTagError) <= APRIL_TAG_TOLERANCE;
+    public boolean getIsAligned(AlignmentTarget alignmentTarget) {
+        double target = aprilTagFactorInTargetOffset(alignmentTarget);
+        double current = getIMUYaw();
+        double error = target - current;
+
+        return Math.abs(error) <= APRIL_TAG_TOLERANCE;
     }
 
     public boolean recentDetection() {
@@ -312,16 +331,14 @@ public class OpModeUtils {
     public void shootPollen() {
         if (stopAll) {return;}
 
-        if (pollenPID.isStable() && !pollenPID.isCalculatingAverage()) {
+        if (pollenPID.isStable() && pollenPID.isNotCalculatingAverage()) {
             pollenPID.startAverageCalculation();
         }
 
         pollenPID.loop();
 
         //block immediately after every shot to make sure the next is better
-        if (pollenMaxPower) {
-            releasePollenFlowToShooter();
-        } else if (pollenPID.getErrorSpike()) {
+        if (pollenPID.getErrorSpike()) {
             blockPollenFlowToShooter();
         } else if (pollenPID.isStable() && pollenPID.getStableDuration() > 0.2) {
             releasePollenFlowToShooter();
@@ -349,18 +366,6 @@ public class OpModeUtils {
         pollenServo.setPosition(POLLEN_STOPPER_POSITION);
     }
 
-    public void pollenMaxPowerMode(boolean on) {
-        if (stopAll) {return;}
-
-        if (on) {
-            pollenPID.maxPowerMode();
-        } else {
-            pollenPID.resetDefaults();
-        }
-
-        pollenMaxPower = on;
-    }
-
 
     // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
     // NECTAR SHOOTING -----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -369,16 +374,14 @@ public class OpModeUtils {
     public void shootNectar() {
         if (stopAll) {return;}
 
-        if (nectarPID.isStable() && !nectarPID.isCalculatingAverage()) {
+        if (nectarPID.isStable() && nectarPID.isNotCalculatingAverage()) {
             nectarPID.startAverageCalculation();
         }
 
         nectarPID.loop();
 
         //block immediately after every shot to make sure the next is better
-        if (nectarMaxPower) {
-            releaseNectarFlowToShooter();
-        } else if (nectarPID.getErrorSpike()) {
+        if (nectarPID.getErrorSpike()) {
             blockNectarFlowToShooter();
         } else if (nectarPID.isStable() && nectarPID.getStableDuration() > 0.2) {
             releaseNectarFlowToShooter();
@@ -404,18 +407,6 @@ public class OpModeUtils {
         if (stopAll) {return;}
 
         nectarServo.setPosition(NECTAR_STOPPER_POSITION);
-    }
-
-    public void nectarMaxPowerMode(boolean on) {
-        if (stopAll) {return;}
-
-        if (on) {
-            nectarPID.maxPowerMode();
-        } else {
-            nectarPID.resetDefaults();
-        }
-
-        nectarMaxPower = on;
     }
 
 
@@ -523,7 +514,7 @@ public class OpModeUtils {
     }
 
     public double getIMUYaw() {
-        return imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+        return imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES) - IMU_OFFSET;
     }
 
     //only used in auto

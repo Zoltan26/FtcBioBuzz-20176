@@ -35,7 +35,6 @@ public class FirstTipAuto extends GenericAuto {
         // Define and Initialize Motors/Servos ---------------------------------------------------------------------------------------------------
         utils = new OpModeUtils(hardwareMap, alliance); //deals with hardware
         waitForStart(); //wait until driver hits "Start"
-        ElapsedTime timer = new ElapsedTime(); //starts counting from "start" NOT "init"
 
         // Step through each leg of the path -----------------------------------------------------------------------------------------------------
         firePollenVolley();

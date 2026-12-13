@@ -36,6 +36,32 @@ public class PathTesting extends GenericAuto {
         utils = new OpModeUtils(hardwareMap, AllianceColor.UNAFFILIATED);
         waitForStart();
         //start testing stuff from here -------------------------------------------------------------------------------------------------------------------------------
+
+        telemetry.addData("Distance 0", utils.getDriveDistance());
+        telemetry.addData("Heading 0", utils.getIMUYaw());
+        telemetry.addLine();
+
+        PIDMove(2);
+        telemetry.addData("Distance 1", utils.getDriveDistance());
+        telemetry.addData("Heading 1", utils.getIMUYaw());
+        telemetry.addLine();
+
+        PIDRotate(90);
+        telemetry.addData("Distance 2", utils.getDriveDistance());
+        telemetry.addData("Heading 2", utils.getIMUYaw());
+        telemetry.addLine();
+
+        PIDMove(-2);
+        telemetry.addData("Distance 3", utils.getDriveDistance());
+        telemetry.addData("Heading 3", utils.getIMUYaw());
+        telemetry.addLine();
+
+        PIDRotate(-90);
+        telemetry.addData("Distance 4", utils.getDriveDistance());
+        telemetry.addData("Heading 4", utils.getIMUYaw());
+
+        telemetry.update();
+        sleep(50000);  //natural auto timer will end before this does, just gives time to read telemetry output
     }
 
 }
